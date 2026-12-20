@@ -1,4 +1,4 @@
-import { INGREDIENTS, METHODS, recipeFor, stationsFor } from '../shared/kitchen.mjs'
+import { FINISH, INGREDIENTS, METHODS, recipeFor, stationsFor } from '../shared/kitchen.mjs'
 import { t } from './i18n'
 import type { Player, Room } from './model'
 
@@ -21,6 +21,17 @@ export function trainingGuide(room: Room, chef: Player, touch: boolean) {
     .replace('{station}', stationName)
     .replace('{ingredient}', ingredient ? t(INGREDIENTS[ingredient].name) : '')
 
+  if (room.game.orders.some(order => !order.accepted)) return prompt('Go to Orders on the green rug and press {use}.')
+  if (batch.status === 'finish' && ['blackCoffee', 'whiteCoffee'].includes(room.training) && item?.kind !== 'cup') {
+    return item ? prompt('Put down your item with {use} to free your hands.') : prompt('Go to Cups and press {use} for a clean cup.')
+  }
+  if (batch.status === 'finish') return t(FINISH[room.training]!) + ' · ' + prompt('{work} @ {station}')
+  if (batch.status === 'firstSide') return prompt('Wait at {station} for the next step.')
+  if (recipe.ingredients.includes('crushedIce') && !batch.ingredients.includes('crushedIce')) {
+    if (item?.name === 'ice') return prompt('Load ice at Crush with {use}.')
+    if (!item && stations.crusher?.status === 'raw') return prompt('Press {work} three times to crush ice.')
+    if (!item && stations.crusher?.status === 'ready') return prompt('Press {use} to pick up the prepared {ingredient}.', 'crushedIce')
+  }
   if (item?.kind === 'dish') return prompt('Go to Serve and press {use} to complete the lesson.')
   if (batch.status === 'cooked' || batch.status === 'cooking') {
     if (item?.kind === (recipe.vessel ?? 'plate')) {
@@ -54,6 +65,7 @@ export function trainingGuide(room: Room, chef: Player, touch: boolean) {
     return prompt('Press {use} to pick up the prepared {ingredient}.', prep.item.name)
   }
   const missing = recipe.ingredients.find(name => !batch.ingredients.includes(name))
+  if (missing === 'crushedIce') return prompt('Find {ingredient} and press {use} to pick it up.', 'ice')
   if (missing === 'bilis' && stations.fryer?.status === 'burned') {
     return prompt('Press {work} at the fryer to clear the burned ikan bilis.')
   }

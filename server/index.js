@@ -92,7 +92,7 @@ export function createKitchenServer({ database = process.env.ROJAK_DB ?? './data
       const shop = typeof data.shop === 'string' && Object.hasOwn(SHOPS, data.shop) ? data.shop : null
       if (data.shop != null && !shop) return respond(ack, { error: 'That shop is unavailable.' })
       const training = typeof data.training === 'string' &&
-        (shop ? SHOPS[shop].tutorial === data.training : TRAINING_RECIPES.includes(data.training)) ? data.training : null
+        (shop ? SHOPS[shop].tutorial === data.training || (shop === 'hawker' && data.training === 'aisKacang') : TRAINING_RECIPES.includes(data.training)) ? data.training : null
       if (data.training != null && !training) return respond(ack, { error: 'That training recipe is unavailable.' })
       const solo = data.solo === true || Boolean(training)
       if (data.create === true || solo) {

@@ -6,6 +6,7 @@ export const HEIGHT = 9
 export const COLORS = ['#f36a47', '#3d9d89', '#8266c4', '#eca73d']
 export const SPAWNS = [[3.5, 2.5], [6.5, 2.5], [9.5, 2.5], [11.5, 2.5]]
 export const STATIONS = [
+  ['guests', 'guests', 11, 5], ['crusher', 'crusher', 4, 4],
   ['bilis', 'crate', 1, 1], ['fryer', 'fryer', 2, 3],
   ['rice', 'crate', 2, 1], ['sambal', 'crate', 3, 1], ['cucumber', 'crate', 4, 1],
   ['pineapple', 'crate', 5, 1], ['dressing', 'crate', 6, 1],
@@ -35,6 +36,7 @@ export const INGREDIENTS = {
   sprouts: { name: 'Bean sprouts', label: 'SPROUTS', color: '#d2dc8c' },
   chicken: { name: 'Chicken', label: 'CHICKEN', color: '#eea48a', chop: true },
   peanut: { name: 'Peanut sauce', label: 'PEANUT SAUCE', color: '#ad733e' },
+  crushedIce: { name: 'Crushed ice', label: 'CRUSHED ICE', color: '#caf7ff' },
   ice: { name: 'Ice', label: 'ICE', color: '#a6e1ef' },
   beans: { name: 'Red beans', label: 'RED BEANS', color: '#a04b5c' },
   syrup: { name: 'Rose syrup', label: 'ROSE SYRUP', color: '#ee689a' }
@@ -49,10 +51,15 @@ export const RECIPES = {
   ...SHOP_RECIPES,
   nasiLemak: { name: 'Nasi Lemak', station: 'pot', ingredients: ['rice', 'sambal', 'cucumber', 'bilis'], method: 'Cook at the stove', color: '#5a955d', points: 110 },
   rojak: { name: 'Fruit Rojak', station: 'mix', ingredients: ['cucumber', 'pineapple', 'dressing'], method: 'Toss in the mixing bowl', color: '#b76538', points: 110 },
-  aisKacang: { name: 'Ais Kacang', station: 'shave', ingredients: ['ice', 'beans', 'syrup'], method: 'Shave and top at the ice station', color: '#db659a', points: 90 },
+  aisKacang: { name: 'Ais Kacang', station: 'shave', ingredients: ['crushedIce', 'beans', 'syrup'], method: 'Shave and top at the ice station', color: '#db659a', points: 90 },
   charKwayTeow: { name: 'Char Kway Teow', station: 'pot', ingredients: ['noodles', 'prawn', 'sprouts'], method: 'Stir-fry at the stove', color: '#bd6a3c', points: 110 },
   satay: { name: 'Chicken Satay', station: 'grill', ingredients: ['chicken', 'peanut'], method: 'Cook on the grill', color: '#d49542', points: 90 },
   laksa: { name: 'Curry Laksa', station: 'pot', ingredients: ['broth', 'noodles', 'prawn'], method: 'Simmer at the stove', color: '#ce6442', points: 110 }
+}
+// The second half of these recipes needs a chef back at the station.
+export const FINISH = {
+  chickenRice: 'Vent steam', rotiCanai: 'Flip', rotiTissue: 'Flip', tehTarik: 'Pull tea',
+  blackCoffee: 'Strain', whiteCoffee: 'Strain'
 }
 export const TRAINING_RECIPES = ['rojak', 'nasiLemak', 'laksa', 'aisKacang']
 const service = { duration: 210000, orderLife: 78000, interval: 23000, cook: 4200, burn: 23000, plates: 6 }
@@ -65,7 +72,7 @@ export const DIFFICULTIES = {
 export function recipeFor(difficulty, id) {
   const recipe = RECIPES[id]
   if (difficulty === 'Easy' && id === 'nasiLemak') return { ...recipe, ingredients: ['rice', 'cucumber', 'bilis'], included: 'Sambal is provided at the stove.' }
-  if (difficulty === 'Easy' && id === 'aisKacang') return { ...recipe, ingredients: ['ice', 'beans'], included: 'Rose syrup is provided at the ice station.' }
+  if (difficulty === 'Easy' && id === 'aisKacang') return { ...recipe, ingredients: ['crushedIce', 'beans'], included: 'Rose syrup is provided at the ice station.' }
   return recipe
 }
 
@@ -83,10 +90,13 @@ const DRINK_CRATE_SLOTS = [[1, 3], [1, 4], [1, 5], [1, 6], [1, 7]]
 function buildStations(difficulty, pool, shop = false) {
   const recipes = pool.map(id => recipeFor(difficulty, id))
   const ingredients = new Set(recipes.flatMap(recipe => recipe.ingredients))
+  const needsCrusher = ingredients.delete('crushedIce')
+  if (needsCrusher) ingredients.add('ice')
   const needsOven = ingredients.delete('roastedChicken')
   if (needsOven) ingredients.add('chicken')
   const methods = new Set(recipes.map(recipe => recipe.station))
   const stations = STATIONS.filter(station => {
+    if (station.kind === 'crusher') return needsCrusher
     if (station.kind === 'crate') return !shop && ingredients.has(station.id)
     if (station.kind === 'fryer') return ingredients.has('bilis')
     return !Object.hasOwn(METHODS, station.kind) || methods.has(station.kind)
@@ -95,10 +105,11 @@ function buildStations(difficulty, pool, shop = false) {
     if (needsOven) stations.push({ id: 'oven', kind: 'oven', x: 10, y: 1 })
     const drinkIngredients = new Set(recipes.filter(recipe => recipe.vessel === 'cup').flatMap(recipe => recipe.ingredients))
     const foodIngredients = [...ingredients].filter(id => !drinkIngredients.has(id))
+    // Keep the corner next to the bin accessible with a full dessert menu.
     const foodSlots = [...SHOP_CRATE_SLOTS, ...DRINK_CRATE_SLOTS.slice(drinkIngredients.size)]
     for (const [ids, slots] of [[drinkIngredients, DRINK_CRATE_SLOTS], [foodIngredients, foodSlots]]) {
       for (const [index, id] of [...ids].entries()) {
-        const [x, y] = slots[index]
+        const [x, y] = id === 'ice' && needsCrusher ? [3, 4] : slots[index]
         stations.push({ id, kind: 'crate', x, y })
       }
     }

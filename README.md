@@ -39,16 +39,19 @@ Create a private room and share its code or invite link. Select aprons, have eve
 
 Touchscreen devices show a direction pad and **Use** and **Work** buttons by default. Hold an arrow to move, tap **Use** for E actions, and tap **Work** for Space actions. In a match, select **On-screen controls** to show or hide the buttons on any device.
 
-1. Read the tickets and collect their ingredients. Chop cucumber, pineapple, and chicken on a cutting board. Other ingredients go straight to the recipe station.
+A guest arrives at opening and then every 41, 26, 18 or 13.5 seconds for one to four connected chefs respectively. Each guest waits up to 35 seconds to order. Unattended guests count as missed. Training has no time limit.
+
+1. Walk to Orders on the green rug and press E to take the next order. The receipt and cooking timer appear. Chop marked ingredients before loading them.
 2. Add all the ingredients at the station shown on the ticket, then press Space. You can take back the last ingredient with E and empty hands before starting.
-3. A green light means the dish is ready. Pick it up with clean dishware and take it to the serving counter. Hot dishes can burn if left at the stove or grill. Wash returns in the sink.
-4. Use spare counters to stage ingredients or hand them off. The bin clears a held item and salvages its plate when applicable.
+3. When prompted, press Work or Space again to vent chicken rice, flip roti, pull teh tarik three times or strain coffee with a clean cup in hand. For Ais Kacang, load ice at Crush with E, press Work three times, collect with E and add it at the ice station.
+4. A green light means the dish is ready. Pick it up with clean dishware and take it to the serving counter. Hot dishes can burn if left at the stove or grill. Wash returns in the sink.
+5. Use spare counters to stage ingredients or hand them off. The bin clears a held item and salvages its plate when applicable.
 
 | Dish | Station | In-game ingredients |
 | --- | --- | --- |
 | Nasi Lemak | Fryer and stove | Coconut rice, sambal, chopped cucumber, fried ikan bilis |
 | Fruit Rojak | Mixing bowl | Chopped cucumber, chopped pineapple, rojak sauce |
-| Ais Kacang | Ice station | Ice, red beans, rose syrup |
+| Ais Kacang | Crusher and ice station | Crushed ice, red beans, rose syrup |
 | Char Kway Teow | Stove | Flat rice noodles, prawns, bean sprouts |
 | Chicken Satay | Grill | Chopped chicken, peanut sauce |
 

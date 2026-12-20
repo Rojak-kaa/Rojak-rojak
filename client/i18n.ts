@@ -6,6 +6,29 @@ export function setLanguage(value: Language) {
 }
 
 const entries = `
+Customer|Pelanggan|顾客|வாடிக்கையாளர்
+Could I have one|Boleh saya pesan satu|我想点一份|எனக்கு ஒன்று கிடைக்குமா
+Coming right up!|Sekejap ya!|马上来！|இதோ வருகிறது!
+Any tips, chef?|Ada petua, cef?|厨师，有什么窍门吗？|சமையல் குறிப்பு சொல்ல முடியுமா?
+ORDERS|PESANAN|点餐|ஆர்டர்
+Take order|Ambil pesanan|接单|ஆர்டர் எடு
+No customers waiting.|Tiada pelanggan menunggu.|没有顾客在等。|யாரும் காத்திருக்கவில்லை.
+Go to Orders on the green rug and press {use}.|Pergi ke Pesanan di atas permaidani hijau dan tekan {use}.|到绿色地毯上的点餐台按 {use}。|பச்சைக் கம்பளத்தில் உள்ள ஆர்டர் மேசையில் {use} அழுத்தவும்.
+Serve at the check mark.|Hidang di tanda semak.|在打勾处上菜。|டிக் குறியுள்ள இடத்தில் பரிமாறவும்.
+Vent steam|Lepas wap|排气|ஆவி விடு
+Flip|Terbalikkan|翻面|திருப்பு
+Pull tea|Tarik teh|拉茶|தேநீர் ஆற்று
+Strain|Tapis|过滤|வடிகட்டு
+Crushed ice|Ais hancur|碎冰|நொறுக்கிய பனி
+CRUSH|HANCUR|碎冰机|நொறுக்கு
+Crush the ice first.|Hancurkan ais dahulu.|先把冰打碎。|முதலில் பனியை நொறுக்கவும்.
+Load ice at Crush with {use}.|Tekan {use} di mesin Hancur untuk letak ais.|在碎冰机按 {use} 放入冰块。|பனியை நொறுக்கும் இயந்திரத்தில் {use} அழுத்தவும்.
+Press {work} three times to crush ice.|Tekan {work} tiga kali untuk hancurkan ais.|按三次 {work} 碎冰。|பனியை நொறுக்க {work} மூன்று முறை அழுத்தவும்.
+Wait at {station} for the next step.|Tunggu di {station} untuk langkah seterusnya.|在{station}等待下一步。|அடுத்த படிக்கு {station} அருகே காத்திருக்கவும்.
+Bring a clean cup to strain the coffee.|Bawa cawan bersih untuk tapis kopi.|拿干净的杯子来过滤咖啡。|காபியை வடிகட்டச் சுத்தமான கோப்பை கொண்டு வரவும்.
+Vent the steam halfway through the chicken rice. Roast whole chicken in the oven for the roast version.|Lepaskan wap separuh jalan. Panggang ayam di dalam ketuhar untuk nasi ayam panggang.|鸡饭煮到一半时排气。烤鸡饭要先用烤箱烤鸡。|சிக்கன் சாதம் பாதி வெந்ததும் ஆவி விடவும். வறுத்த கோழிக்கு அடுப்பில் கோழியைச் சுடவும்.
+Flip the roti on the grill. Pull the tea three times at Mix to make it frothy!|Terbalikkan roti di gril. Tarik teh tiga kali di tempat bancuh!|在烤架上把饼翻面，在搅拌台拉茶三次！|ரொட்டியைத் திருப்பவும். தேநீரை மூன்று முறை ஆற்றவும்!
+For Ais Kacang, load ice at Crush, work three times, then take the crushed ice to the ice station.|Untuk ais kacang, masukkan ais ke mesin Hancur, tekan Kerja tiga kali dan bawa ais hancur ke stesen ais.|制作红豆冰时，把冰放入碎冰机，操作三次，再把碎冰拿到刨冰台。|ஐஸ் கச்சாங்கிற்கு பனியை இயந்திரத்தில் மூன்று முறை நொறுக்கி பனி நிலையத்துக்குக் கொண்டு செல்லவும்.
 Play Solo|Main Solo|单人游戏|தனியாக விளையாடு
 Play Team|Main Berpasukan|组队游戏|குழுவாக விளையாடு
 Sign in|Log masuk|登录|உள்நுழை

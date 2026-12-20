@@ -1,12 +1,13 @@
 import { useEffect, useRef } from 'react'
 import Phaser from 'phaser'
-import { INGREDIENTS, nearestStation, SPAWNS, stationsFor } from '../shared/kitchen.mjs'
+import { dishArt } from './dishArt'
+import { FINISH, INGREDIENTS, nearestStation, SPAWNS, stationsFor } from '../shared/kitchen.mjs'
 import { drawChef, drawnIngredients, drawItem, drawStation, floor, TILE, WORLD_HEIGHT, WORLD_WIDTH } from './art'
 import { t } from './i18n'
 import { ingredientIcon } from './ingredientIcons'
 import breadIcon from './assets/bread-icon.png'
 import { drawEcoWalk, ecoPortrait, garmentHem, tintEcoPortrait, usesEcoPortrait } from './ecoPortrait'
-import type { Player, Room } from './model'
+import type { Item, Player, Room } from './model'
 import type { Direction } from './TouchControls'
 
 type Props = {
@@ -19,7 +20,7 @@ type Props = {
 }
 
 const names: Record<string, string> = {
-  board: 'CHOP', pot: 'STOVE', grill: 'GRILL', mix: 'MIX', shave: 'ICE STATION', sink: 'WASH', serve: 'SERVE',
+  guests: 'ORDERS', crusher: 'CRUSH', board: 'CHOP', pot: 'STOVE', grill: 'GRILL', mix: 'MIX', shave: 'ICE STATION', sink: 'WASH', serve: 'SERVE',
   plates: 'PLATES', dirty: 'RETURN', cups: 'CUPS', cupReturn: 'CUP RETURN', counter: 'TABLE', bin: 'BIN', fryer: 'FRYER', oven: 'OVEN'
 }
 
@@ -55,15 +56,36 @@ class KitchenScene extends Phaser.Scene {
   }
 
   preload() {
+    for (const [id, src] of Object.entries(dishArt)) this.load.image('dish-' + id, src)
     this.load.image('bread-source', breadIcon)
     this.load.image('eco-chef', ecoPortrait)
   }
 
-  private drawBread(x: number, y: number, size: number) {
+  private icons: Phaser.GameObjects.Text[] = []
+  private iconCount = 0
+  private icon(x: number, y: number, text: string, size: number) {
+    const i = this.iconCount++
+    const icon = this.icons[i] ??= this.add.text(0, 0, '', {
+      fontFamily: 'Segoe UI Emoji, Apple Color Emoji, sans-serif', fontSize: '30px'
+    }).setOrigin(0.5).setDepth(2)
+    icon.setPosition(x, y).setText(text).setScale(size / 30).setVisible(true)
+  }
+
+  private food(x: number, y: number, item: Item, size: number) {
+    if (!item.name) return
+    if (item.kind === 'dish') this.sprite(x, y, size * 1.3, 'dish-' + item.name)
+    else if (item.name === 'bread') this.sprite(x, y, size)
+    else if (!drawnIngredients.has(item.name)) {
+      this.icon(x, y, ingredientIcon(item.name), size * .82)
+      if (item.kind === 'chopped') this.icon(x + 9, y + 7, '🔪', 12)
+    }
+  }
+
+  private sprite(x: number, y: number, size: number, key = 'bread-icon') {
     const index = this.breadCount++
-    const sprite = this.breadSprites[index] ?? this.add.image(x, y, 'bread-icon').setDepth(1)
+    const sprite = this.breadSprites[index] ?? this.add.image(x, y, key).setDepth(2)
     this.breadSprites[index] = sprite
-    sprite.setPosition(x, y).setDisplaySize(size, size * 0.625).setVisible(true)
+    sprite.setTexture(key).setPosition(x, y).setDisplaySize(size, key === 'bread-icon' ? size * 0.625 : size).setVisible(true)
   }
 
   private drawGuide(prompt: string, chef: { x: number; y: number }) {
@@ -105,10 +127,13 @@ class KitchenScene extends Phaser.Scene {
       if (station.kind === 'crate' && !drawnIngredients.has(station.id)) this.add.text((station.x + 0.5) * TILE, station.y * TILE + 25, ingredientIcon(station.id), {
         fontFamily: 'Segoe UI Emoji, Apple Color Emoji, sans-serif', fontSize: '21px'
       }).setOrigin(0.5)
-      if (caption) this.add.text((station.x + 0.5) * TILE, station.y * TILE + 48, t(caption), {
+      if (caption) {
+        const tag = this.add.text((station.x + 0.5) * TILE, station.y * TILE + 48, t(caption), {
         fontFamily: 'system-ui', fontSize: '8px', fontStyle: 'bold', color: '#5d3840',
         backgroundColor: '#fff2d8', padding: { x: 3, y: 1 }
       }).setOrigin(0.5)
+        if (tag.width > TILE - 2) tag.setScale((TILE - 2) / tag.width)
+      }
       if (!this.preview && station.kind === 'crate' && INGREDIENTS[station.id].chop) {
         this.add.text((station.x + 0.5) * TILE, station.y * TILE + 2, t('Chop first'), {
           fontFamily: 'system-ui', fontSize: '9px', fontStyle: 'bold', color: '#763014',
@@ -146,16 +171,32 @@ class KitchenScene extends Phaser.Scene {
     const local = players.find(player => player.id === me)
     const stations = stationsFor(room?.difficulty ?? 'Hard', room?.training, room?.shop)
     const active = local && nearestStation(local.x, local.y, stations)?.id
+    this.iconCount = 0
     this.breadCount = 0
     this.layer.clear()
     for (const station of stations) {
       const simmer = this.preview && station.id === 'potB' ? { item: null, ingredients: [], status: 'cooking', recipe: 'nasiLemak', until: 0 } : undefined
-      const state = room?.game?.stations[station.id] ?? simmer
+      const state: import('./model').StationState | undefined = room?.game?.stations[station.id] ?? simmer
       drawStation(this.layer, station, state, time, station.id === active)
-      if (station.id === 'bread' || state?.item?.name === 'bread') this.drawBread((station.x + 0.5) * TILE, station.y * TILE + 26, 34)
+      const cx = (station.x + .5) * TILE
+      const cy = station.y * TILE + 26
+      if (station.id === 'bread') this.sprite(cx, cy, 34)
+      if (state?.item) this.food(cx, cy, state.item, 26)
+      if (state?.recipe && state.status === 'cooked') this.sprite(cx, cy, 38, 'dish-' + state.recipe)
+      if (state && ['loaded','firstSide','finish','cooking'].includes(state.status)) {
+        state.ingredients.forEach((id, i, all) => this.icon(cx + (i - (all.length - 1) / 2) * 12, cy, ingredientIcon(id), 15))
+      }
       const label = this.stationTimers.get(station.id)
       if (!label || !room) continue
-      if (state?.until && state.status !== 'cooked') {
+      if (station.kind === 'guests') {
+        const queue = room.game?.orders.filter(o => !o.accepted) ?? []
+        if (queue.length) this.icon(cx, cy - 6 + Math.sin(time / 300) * 2, ['👩🏻','👨🏽','👵🏼','🧕🏽'][queue[0].id % 4], 30)
+        label.setY(cy - 34).setText('!  × ' + queue.length).setBackgroundColor('#bd391b').setVisible(!!queue.length)
+      } else if (state?.status === 'finish' && state.recipe) {
+        label.setText(t(FINISH[state.recipe]!) + (state.recipe === 'tehTarik' ? ' ' + (state.hits ?? 0) + '/3' : '') + (state.until ? ' ' + Math.max(1, Math.ceil((state.until - room.now)/1000)) + 's' : '')).setBackgroundColor('#b03018').setVisible(true)
+      } else if (station.kind === 'crusher' && state?.item) {
+        label.setText(state.status === 'ready' ? t('READY') : t('CRUSH') + ' ' + state.hits + '/3').setBackgroundColor('#145b78').setVisible(true)
+      } else if (state?.until && state.status !== 'cooked') {
         label.setText(Math.max(1, Math.ceil((state.until - room.now) / 1000)) + 's').setBackgroundColor('#392633').setVisible(true)
       } else if (state?.status === 'cooked') {
         const seconds = Math.ceil((state.until - room.now) / 1000)
@@ -174,7 +215,7 @@ class KitchenScene extends Phaser.Scene {
         const cy = (y + 0.6) * TILE
         this.layer.fillStyle(0x52394d, 0.26).fillEllipse(cx, cy + 4, 38, 23)
         drawItem(this.layer, cx, cy, item)
-        if (item.name === 'bread') this.drawBread(cx, cy, 25)
+        this.food(cx, cy, item, 26)
       }
     }
     const visible = new Set(players.map(player => player.id))
@@ -225,9 +266,7 @@ class KitchenScene extends Phaser.Scene {
         this.removePortrait(player.id)
         drawChef(this.layer, player, px, py, time, moving)
       }
-      if (player.item?.name === 'bread') {
-        this.drawBread(px + (illustrated ? 27 : 20), py + 10 + bounce, 25)
-      }
+      if (player.item) this.food(px + (illustrated ? 27 : 20), py + 10 + bounce, player.item, 28)
       if (this.preview) continue
       let label = this.labels.get(player.id)
       if (!label) {
@@ -239,6 +278,7 @@ class KitchenScene extends Phaser.Scene {
       }
       label.setPosition(pos.x * TILE, pos.y * TILE + 26).setAlpha(player.connected ? 1 : 0.5)
     }
+    for (let i = this.iconCount; i < this.icons.length; i++) this.icons[i].setVisible(false)
     for (let index = this.breadCount; index < this.breadSprites.length; index++) this.breadSprites[index].setVisible(false)
     const prompt = this.current().trainingPrompt
     const chef = me && this.positions.get(me)

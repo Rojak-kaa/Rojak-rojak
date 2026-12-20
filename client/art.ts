@@ -1,6 +1,6 @@
 import Phaser from 'phaser'
 import { CHEFS, PALETTE } from '../shared/profile.mjs'
-import { COLORS, HEIGHT, INGREDIENTS, RECIPES, WIDTH } from '../shared/kitchen.mjs'
+import { COLORS, HEIGHT, RECIPES, WIDTH } from '../shared/kitchen.mjs'
 import type { Station } from '../shared/kitchen.mjs'
 import type { Item, Player, StationState } from './model'
 
@@ -16,6 +16,14 @@ export function floor(g: Phaser.GameObjects.Graphics) {
       const stripe = y < 3 ? [0xf5d9b0, 0xf9e4c4] : [0xf4e9d6, 0xfff5e4]
       g.fillStyle(stripe[(x + y) % 2]).fillRect(x * TILE, y * TILE, TILE, TILE)
     }
+  }
+  // The front of house has a timber floor and a woven rug.
+  g.fillStyle(0xce9462).fillRect(10*TILE, 4*TILE, 3*TILE, 3*TILE)
+  for (let i = 1; i < 9; i++) g.lineStyle(1, 0xb47c52).lineBetween(560, 224+i*18.66, 728, 224+i*18.66)
+  g.fillStyle(0x287569).fillRoundedRect(570, 238, 148, 140, 16)
+  g.lineStyle(2, 0xffce70).strokeRoundedRect(577, 245, 134, 126, 12)
+  for (const x of [591,697]) for (const y of [259,357]) {
+    g.fillStyle(0xffce70).fillTriangle(x-6,y,x,y-7,x+6,y).fillTriangle(x-6,y,x,y+7,x+6,y)
   }
   g.fillStyle(0x584250).fillRoundedRect(12, 10, WORLD_WIDTH - 24, 36, 12)
   g.fillStyle(0x695162).fillRoundedRect(12, WORLD_HEIGHT - 44, WORLD_WIDTH - 24, 29, 10)
@@ -42,12 +50,8 @@ function plate(g: Phaser.GameObjects.Graphics, x: number, y: number, dirty = fal
 
 export const drawnIngredients = new Set(['bread', 'kaya', 'butter', 'egg', 'coffee', 'water', 'condensedMilk'])
 
-function ingredient(g: Phaser.GameObjects.Graphics, x: number, y: number, name: string, chopped = false) {
-  const color = INGREDIENTS[name] ? hex(INGREDIENTS[name].color) : 0xffffff
-  g.fillStyle(color)
-  if (chopped) {
-    g.fillRoundedRect(x - 9, y - 6, 8, 7, 2).fillRoundedRect(x + 2, y - 8, 7, 7, 2).fillRoundedRect(x - 2, y + 2, 8, 7, 2)
-  } else if (name === 'kaya') {
+function ingredient(g: Phaser.GameObjects.Graphics, x: number, y: number, name: string) {
+  if (name === 'kaya') {
     g.fillStyle(0x507742).fillRoundedRect(x - 8, y - 7, 16, 18, 4)
     g.fillStyle(0xf1cb83).fillRoundedRect(x - 9, y - 10, 18, 5, 2)
     g.fillStyle(0xf6e8aa).fillRoundedRect(x - 6, y - 1, 12, 7, 2)
@@ -70,56 +74,16 @@ function ingredient(g: Phaser.GameObjects.Graphics, x: number, y: number, name: 
     g.fillStyle(0xe8e2ca).fillRoundedRect(x - 8, y - 9, 16, 19, 3)
     g.fillStyle(0xfff5c8).fillEllipse(x, y - 8, 16, 5)
     g.fillStyle(0x7ea0b1).fillRect(x - 8, y - 1, 16, 7)
-  } else if (name === 'cucumber') {
-    g.fillRoundedRect(x - 11, y - 5, 22, 10, 5)
-    g.fillStyle(0xc5da8d).fillEllipse(x + 7, y, 7, 8)
-  } else if (name === 'pineapple') {
-    g.fillEllipse(x, y + 2, 15, 18)
-    g.fillStyle(0x509164).fillTriangle(x - 5, y - 5, x, y - 13, x + 5, y - 5)
-  } else if (name === 'ice') {
-    g.fillRoundedRect(x - 8, y - 8, 16, 16, 4)
-    g.fillStyle(0xe9fbff).fillRoundedRect(x - 5, y - 5, 7, 4, 2)
-  } else if (['sambal', 'dressing', 'peanut', 'syrup'].includes(name)) {
-    g.fillRoundedRect(x - 6, y - 6, 12, 15, 3)
-    g.fillStyle(0xffe7b8).fillRoundedRect(x - 4, y - 10, 8, 5, 2)
-  } else {
-    g.fillEllipse(x - 4, y + 1, 13, 10).fillEllipse(x + 5, y - 1, 12, 10)
   }
 }
 
 export function drawItem(g: Phaser.GameObjects.Graphics, x: number, y: number, item: Item) {
   if (item.name === 'bread') return
-  const drink = item.kind === 'dish' && item.name && RECIPES[item.name]?.vessel === 'cup' ? RECIPES[item.name] : undefined
-  if (item.kind === 'cup' || item.kind === 'dirtyCup' || drink) {
-    cup(g, x, y, drink?.color ?? (item.kind === 'dirtyCup' ? '#936e53' : undefined))
-    return
-  }
-  if (item.kind === 'fried') {
-    g.fillStyle(0xaf6836).fillEllipse(x - 3, y - 3, 14, 4).fillEllipse(x + 2, y + 3, 14, 4)
-  } else if (item.kind === 'roasted') {
-    g.fillStyle(0xb66b39).fillEllipse(x - 3, y - 2, 18, 13)
-    g.fillStyle(0xffe4bb).fillRoundedRect(x + 4, y - 2, 10, 4, 2)
-  } else if (item.kind === 'raw' || item.kind === 'chopped') ingredient(g, x, y, item.name ?? '', item.kind === 'chopped')
-  else {
-    plate(g, x, y, item.kind === 'dirty')
-    const recipe = item.kind === 'dish' && item.name ? RECIPES[item.name] : undefined
-    if (recipe) {
-      g.fillStyle(hex(recipe.color)).fillEllipse(x, y, 23, 14)
-      if (item.name === 'nasiLemak') {
-        g.fillStyle(0xfff2cf).fillCircle(x - 1, y - 2, 6)
-        g.fillStyle(0xce492c).fillCircle(x + 7, y + 1, 3)
-        g.fillStyle(0x9ed36d).fillCircle(x - 8, y + 3, 3)
-      } else if (item.name === 'aisKacang') {
-        g.fillStyle(0xfff7f4).fillCircle(x, y - 5, 8)
-        g.fillStyle(0xee689a).fillEllipse(x, y - 7, 13, 5)
-        g.fillStyle(0x983951).fillCircle(x + 7, y + 3, 2).fillCircle(x - 7, y + 2, 2)
-      } else {
-        recipe.ingredients.forEach((name, i) => {
-          g.fillStyle(hex(INGREDIENTS[name].color)).fillRoundedRect(x - 8 + i * 6, y - 3, 5, 5, 1)
-        })
-      }
-    }
-  }
+  if (item.name) {
+    if (drawnIngredients.has(item.name)) ingredient(g, x, y, item.name)
+  } else if (item.kind === 'cup' || item.kind === 'dirtyCup') {
+    cup(g, x, y, item.kind === 'dirtyCup' ? '#936e53' : undefined)
+  } else plate(g, x, y, item.kind === 'dirty')
 }
 
 export function drawStation(g: Phaser.GameObjects.Graphics, station: Station, state: StationState | undefined, now: number, active: boolean) {
@@ -133,6 +97,20 @@ export function drawStation(g: Phaser.GameObjects.Graphics, station: Station, st
   g.fillStyle(top).fillRoundedRect(x + 2, y + 3, 52, 42, 7)
   g.fillStyle(0xffffff, 0.22).fillRoundedRect(x + 7, y + 7, 42, 3, 2)
   switch (station.kind) {
+    case 'guests':
+      g.fillStyle(0x753735).fillRoundedRect(cx-22,cy-20,44,33,7)
+      g.fillStyle(0xdd6243).fillRoundedRect(cx-20,cy-17,40,27,5)
+      g.fillStyle(0x874327).fillRoundedRect(cx-25,cy+5,50,12,4)
+      g.fillStyle(0xffcb7a).fillRoundedRect(cx-25,cy+3,50,8,3)
+      g.fillStyle(0xfff6d0).fillRect(cx+7,cy+2,11,12)
+      break
+    case 'crusher':
+      g.fillStyle(0x25506a).fillRoundedRect(cx-17,cy-18,34,35,5)
+      g.fillStyle(0x9ee5ee).fillRoundedRect(cx-12,cy-11,24,23,4)
+      g.lineStyle(4,0x4b6479).lineBetween(cx+15,cy,cx+22,cy-10)
+      g.fillStyle(0xd34724).fillCircle(cx+22,cy-10,4)
+      for(let i=-1;i<=1;i++) g.fillStyle(0xffffff).fillTriangle(cx+i*7-3,cy-11,cx+i*7+3,cy-11,cx+i*7,cy-4)
+      break
     case 'crate':
       g.fillStyle(0xa46a4c).fillRoundedRect(x + 7, y + 11, 42, 27, 5)
       if (station.id !== 'bread' && drawnIngredients.has(station.id)) ingredient(g, cx, cy, station.id)
@@ -170,8 +148,6 @@ export function drawStation(g: Phaser.GameObjects.Graphics, station: Station, st
         else if (state?.recipe) filling = hex(RECIPES[state.recipe].color)
         g.fillStyle(filling).fillEllipse(cx, cy - 2, 29, 19)
       }
-      if (state?.status === 'loaded' || state?.status === 'cooking') state.ingredients.forEach((name, i) => ingredient(g, cx - 10 + i * 10, cy - 1, name, true))
-      if (state?.status === 'cooked' && state.recipe) drawItem(g, cx, cy, { kind: 'dish', name: state.recipe })
       if ((station.kind === 'pot' || station.kind === 'grill') && (state?.status === 'cooking' || state?.status === 'cooked')) {
         for (let i = 0; i < 3; i++) {
           const rise = (now / 90 + i * 5) % 14

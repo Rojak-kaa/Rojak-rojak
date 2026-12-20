@@ -1,7 +1,8 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import type { FormEvent, ReactNode } from 'react'
 import { io } from 'socket.io-client'
-import { COLORS, DIFFICULTIES, INGREDIENTS, METHODS, menuFor, nearestStation, recipeFor, RECIPES, serviceStars, SHOPS, stationsFor, WIDTH } from '../shared/kitchen.mjs'
+import { dishArt } from './dishArt'
+import { FINISH, COLORS, DIFFICULTIES, INGREDIENTS, METHODS, menuFor, nearestStation, recipeFor, RECIPES, serviceStars, SHOPS, stationsFor, WIDTH } from '../shared/kitchen.mjs'
 import type { Difficulty, Player, Room } from './model'
 import type { Profile } from './model'
 import { LANGUAGES } from '../shared/profile.mjs'
@@ -122,14 +123,36 @@ function ServiceScore({ score, served, missed }: { score: number; served: number
   </div>
 }
 
+const specials: Record<string, string> = {
+  chickenRice: 'Vent the steam halfway through the chicken rice. Roast whole chicken in the oven for the roast version.',
+  mamak: 'Flip the roti on the grill. Pull the tea three times at Mix to make it frothy!',
+  hawker: 'For Ais Kacang, load ice at Crush, work three times, then take the crushed ice to the ice station.',
+  kopitiam: 'Bring a clean cup to strain the coffee.'
+}
+
+function finishHint(id: string) {
+  if (id === 'tehTarik') return t('Pull tea') + ' × 3'
+  if (id === 'blackCoffee' || id === 'whiteCoffee') return t('Bring a clean cup to strain the coffee.')
+  return t(FINISH[id] ?? '')
+}
+
 function ServiceBriefing({ online, chef, room, onReady, onLeave, error }: {
   online: boolean; chef?: Player; room: Room; onReady: () => void; onLeave: () => void; error: string
 }) {
+  const [reply, setReply] = useState(false)
+  const firstDish = menuFor(room.difficulty, room.training, room.shop)[0]
   const connected = room.players.filter(player => player.connected)
   const ready = connected.filter(player => player.ready).length
   return <main className="shell inner briefing">
     <button className="button secondary compact briefing-back" onClick={onLeave}>{t("Back to main page")}</button>
     <div className="room-heading"><div><span className="eyebrow">{t(room.training ? 'UNTIMED PRACTICE' : 'PRE-GAME GUIDE')}</span><h1>{room.training ? RECIPES[room.training].name + ' · ' + t('Training') : t('Before service')}</h1></div><Status online={online} /></div>
+    <section className="service-chat" aria-live="polite">
+      <div><span aria-hidden="true">🧕🏽</span><p><strong>{t('Customer')}</strong><br/> {t('Could I have one')} {RECIPES[firstDish].name}?</p></div>
+      <div className="chef-reply"><p><strong>{chef?.name}</strong><br/>{t('Coming right up!')}</p><span aria-hidden="true">👩‍🍳</span></div>
+      {!reply && <button className="button secondary compact" onClick={() => setReply(true)}>{t('Any tips, chef?')} →</button>}
+      {reply && <div><span aria-hidden="true">👨‍🍳</span><p>{t(specials[room.shop ?? ''] ?? 'Collect hot food before the burn countdown reaches zero. Use clean dishware to plate and deliver at Serve.')}</p></div>}
+      <strong>{t('Go to Orders on the green rug and press {use}.').replace('{use}', 'E / ' + t('Use'))} {t('Serve at the check mark.')}</strong>
+    </section>
     <section className="panel briefing-controls" aria-label="Kitchen instructions">
       <p><kbd>WASD</kbd> or arrow keys <strong>{t("Move")}</strong></p>
       <p><kbd>E</kbd> <strong>{t("Pick up, place, plate, or serve")}</strong></p>
@@ -142,7 +165,9 @@ function ServiceBriefing({ online, chef, room, onReady, onLeave, error }: {
       {menuFor(room.difficulty, room.training, room.shop).map(id => {
         const recipe = recipeFor(room.difficulty, id)
         return <li className="panel briefing-recipe" key={id} style={{ borderTopColor: recipe.color }}>
-          <h3>{recipe.name}</h3>
+          <h3 className="dish-line"><img src={dishArt[id]} alt="" />{recipe.name}</h3>
+          {FINISH[id] && <strong>{finishHint(id)} · Space / {t('Work')}</strong>}
+          {id === 'aisKacang' && <strong>{t(specials.hawker)}</strong>}
           <p className="recipe-method">{t(recipe.method)}</p>
           <RecipeIngredients ingredients={recipe.ingredients} />
           {recipe.included && <small>{t(recipe.included)}</small>}
@@ -175,7 +200,8 @@ function guidance(room: Room, player?: Player) {
       const action = state.recipe && RECIPES[state.recipe].vessel === 'cup' ? 'E · Fill a clean cup' : 'E · Use a clean plate'
       return t(action) + (method.hot && state.until ? ' · ' + t('Burns in') + ' ' + remaining : '')
     }
-    if (state.status === 'cooking') return method.busy + ' · ' + remaining
+    if (state.status === 'finish') return finishHint(state.recipe!) + ' · Space / ' + t('Work') + ' ' + remaining
+    if (state.status === 'firstSide' || state.status === 'cooking') return method.busy + ' · ' + remaining
     if (state.status === 'burned') return 'Space · Clear the burned batch'
     const held = player.item?.kind === 'raw' ? player.item.name : undefined
     if (held && INGREDIENTS[held]?.chop && menuFor(room.difficulty, room.training, room.shop).some(id => {
@@ -188,6 +214,8 @@ function guidance(room: Room, player?: Player) {
     return 'E · Add the ingredients listed on the ticket'
   }
   switch (station.kind) {
+    case 'guests': return room.game!.orders.some(o => !o.accepted) ? t('Take order') + ' · E / ' + t('Use') : t('No customers waiting.')
+    case 'crusher': return state.status === 'ready' ? t('Crushed ice') + ' · E / ' + t('Use') : state.item ? t('CRUSH') + ' · Space / ' + t('Work') + ' ' + state.hits + '/3' : t('Load ice at Crush with {use}.').replace('{use}', 'E / ' + t('Use'))
     case 'fryer':
       if (state.status === 'frying') return 'Frying ikan bilis · ' + remaining
       if (state.status === 'cooked') return 'E · Collect fried ikan bilis · Burns in ' + remaining
@@ -554,9 +582,15 @@ export default function App() {
         {room.game.orders.map(order => {
           const recipe = recipeFor(room.difficulty, order.recipe)
           const remaining = order.expiresAt - room.now
+          if (!order.accepted) return <article className="waiting-guest" key={order.id}>
+            <strong>{['👩🏻','👨🏽','👵🏼','🧕🏽'][order.id % 4]} {t('Take order')} {!room.training && formatTime(remaining)}</strong>
+            <p>{t('Go to Orders on the green rug and press {use}.').replace('{use}', showTouchControls ? t('Use') : 'E')}</p>
+          </article>
           return <article className={'ticket ' + (remaining <= 15000 ? 'ticket-urgent' : '')} key={order.id}>
             <div className="receipt-header"><span>ROJAK-ROJAK</span><span>ORDER #{String(order.id).padStart(3, '0')}</span></div>
-            <div className="ticket-heading"><strong>1 × {recipe.name}</strong></div>
+            <div className="ticket-heading dish-line"><img src={dishArt[order.recipe]} alt="" /><strong>1 × {recipe.name}</strong></div>
+            {FINISH[order.recipe] && <strong>{finishHint(order.recipe)} · {showTouchControls ? t('Work') : 'Space'}</strong>}
+            {order.recipe === 'aisKacang' && <strong>{t('CRUSH')} 🧊 × 3 · {showTouchControls ? t('Work') : 'Space'}</strong>}
             <RecipeIngredients ingredients={recipe.ingredients} />
             <div className="recipe-method">{t(recipe.method)}</div>
             {recipe.vessel === 'cup' && <div>{t('Serve in a cup')}</div>}
@@ -619,7 +653,8 @@ export default function App() {
       <div className="shop-actions">
         <button className="button primary" disabled={pending} onClick={() => startSolo(undefined, shopMenu)}>{t('Play Solo')}</button>
         <button className="button secondary" disabled={pending} onClick={() => openLobby(shopMenu)}>{t('Play Team')}</button>
-        <button className="button secondary" disabled={pending} onClick={() => startSolo(SHOPS[shopMenu].tutorial, shopMenu)}>{t('Training')}</button>
+        <button className="button secondary" disabled={pending} onClick={() => startSolo(SHOPS[shopMenu].tutorial, shopMenu)}>{t('Training')} · {RECIPES[SHOPS[shopMenu].tutorial].name}</button>
+        {shopMenu === 'hawker' && <button className="button secondary" disabled={pending} onClick={() => startSolo('aisKacang', shopMenu)}>{t('Training')} · Ais Kacang</button>}
       </div>
       {error && <p className="error" role="alert">{t(error)}</p>}
     </Dialog>}
