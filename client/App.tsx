@@ -420,18 +420,19 @@ export default function App() {
   if (checkingAccount || !profile || !profile.outfitConfigured || profileOpen) {
     const onboarding = Boolean(profile && !profile.outfitConfigured)
     return <main className={'player-page' + (profile ? ' wardrobe-page' : ' login-page')}>
-      <div className="player-page-art" style={{ backgroundImage: `url("${kitchenCrew}")` }}>
+      {profile && <div className="player-page-art" style={{ backgroundImage: `url("${kitchenCrew}")` }}>
         <div className="stall-sign">Rojak-rojak</div>
-      </div>
+      </div>}
       <section className="player-page-panel" aria-labelledby="player-page-title">
+        {!profile && <div className="night-market-title">Rojak-rojak</div>}
         <div className="player-page-content">
           {profileOpen && profile?.outfitConfigured && <button className="back profile-back" onClick={() => setProfileOpen(false)}>{t('Back to main page')}</button>}
           {profile && <h1 id="player-page-title">{t(onboarding ? 'Design your chef' : 'Your profile')}</h1>}
           {checkingAccount ? <p role="status">{t('Connecting…')}</p> : profile ? (
             <Wardrobe key={profile.id} profile={profile} onSave={updateProfile} onSignOut={signOut} onboarding={onboarding} />
           ) : <>
-            <div className="language-choice"><LanguagePicker value={language} change={selectLanguage} /></div>
             <SignIn language={language} onSignIn={updateProfile} />
+            <div className="language-choice"><LanguagePicker value={language} change={selectLanguage} /></div>
           </>}
         </div>
       </section>

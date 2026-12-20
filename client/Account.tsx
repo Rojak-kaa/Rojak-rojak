@@ -44,7 +44,6 @@ export function SignIn({ language, onSignIn }: { language: Language; onSignIn: (
     } finally { setPending(false) }
   }
   return <form className="account-form sign-in-form" onSubmit={submit}>
-    <div className="welcome-line" lang="ms"><span aria-hidden="true">🌺</span> Selamat datang!</div>
     <h1 id="player-page-title">{t(register ? 'Create account' : 'Sign in')}</h1>
     {register && <label>{t('Chef nickname')}<input required name="name" maxLength={20} autoComplete="nickname" /></label>}
     <label>{t('Username')}<input required name="username" minLength={3} maxLength={24} pattern={/^[A-Za-z0-9_\-]{3,24}$/.source} autoComplete="username" /></label>
@@ -52,7 +51,7 @@ export function SignIn({ language, onSignIn }: { language: Language; onSignIn: (
     {error && <p className="error" role="alert">{t(error)}</p>}
     <div className="account-actions">
       <button className="button primary" disabled={pending}>{t(register ? 'Create account' : 'Sign in')}</button>
-      <button type="button" className="button secondary" disabled={pending} onClick={() => { setRegister(!register); setError('') }}>{t(register ? 'Already have an account?' : 'Create account')}</button>
+      <button type="button" className="switch-account" disabled={pending} onClick={() => { setRegister(!register); setError('') }}>{t(register ? 'Already have an account?' : 'Create account')}</button>
     </div>
   </form>
 }
