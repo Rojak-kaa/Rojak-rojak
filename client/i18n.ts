@@ -6,6 +6,26 @@ export function setLanguage(value: Language) {
 }
 
 const entries = `
+Roti dough|Doh roti|面团|ரொட்டி மாவு
+ROTI DOUGH|DOH ROTI|面团|ரொட்டி மாவு
+Butter|Mentega|黄油|வெண்ணெய்
+BUTTER|MENTEGA|黄油|வெண்ணெய்
+Sugar|Gula|糖|சர்க்கரை
+SUGAR|GULA|糖|சர்க்கரை
+View recipe|Lihat resipi|查看食谱|செய்முறை காண்க
+Hide recipe|Tutup resipi|收起食谱|செய்முறையை மூடு
+Start cooking|Mula masak|开始烹饪|சமைக்கத் தொடங்கு
+When prompted|Bila diminta|出现提示时|சைகை வந்ததும்
+Clear grill|Bersihkan gril|清理烤架|கிரிலைச் சுத்தம் செய்
+Wait for Flip|Tunggu arahan terbalikkan|等待翻面提示|திருப்பும் வரை காத்திரு
+Wait until ready|Tunggu hingga masak|等待煮熟|வேகும் வரை காத்திரு
+Collect at grill|Ambil di gril|到烤架取餐|கிரிலில் எடு
+Start grilling|Mula panggang|开始烤饼|சுடத் தொடங்கு
+Pick up|Ambil|拿取|எடு
+Wash a plate first|Basuh pinggan dahulu|先洗盘子|முதலில் தட்டைக் கழுவு
+Remove extra ingredient|Keluarkan bahan tambahan|取出多余食材|கூடுதல் பொருளை எடு
+Put dough and butter on the grill. Start cooking, then flip once when prompted.|Letak doh dan mentega di gril. Mula panggang dan terbalikkan sekali apabila diminta.|把面团和黄油放到烤架上。开始烤饼，看到提示后翻面一次。|மாவையும் வெண்ணெயையும் கிரிலில் வைத்து சுடத் தொடங்கவும். சைகை வந்ததும் ஒருமுறை திருப்பவும்.
+Put dough and sugar on the grill. Start cooking, then flip once when prompted.|Letak doh dan gula di gril. Mula panggang dan terbalikkan sekali apabila diminta.|把面团和糖放到烤架上。开始烤饼，看到提示后翻面一次。|மாவையும் சர்க்கரையையும் கிரிலில் வைத்து சுடத் தொடங்கவும். சைகை வந்ததும் ஒருமுறை திருப்பவும்.
 Customer|Pelanggan|顾客|வாடிக்கையாளர்
 Could I have one|Boleh saya pesan satu|我想点一份|எனக்கு ஒன்று கிடைக்குமா
 Coming right up!|Sekejap ya!|马上来！|இதோ வருகிறது!

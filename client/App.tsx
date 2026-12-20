@@ -13,6 +13,7 @@ import { dicedChicken, ingredientIcon } from './ingredientIcons'
 import breadIcon from './assets/bread-icon.png'
 import TouchControls from './TouchControls'
 import { trainingGuide } from './trainingGuide'
+import { isRoti, RecipeHelp, rotiGuide } from './RecipeHelp'
 import type { Direction } from './TouchControls'
 import kitchenCrew from './assets/kitchen-crew.webp'
 import foodTown from './assets/town-dusk.png'
@@ -169,7 +170,7 @@ function ServiceBriefing({ online, chef, room, onReady, onLeave, error }: {
         const recipe = recipeFor(room.difficulty, id)
         return <li className="panel briefing-recipe" key={id} style={{ borderTopColor: recipe.color }}>
           <h3 className="dish-line"><img src={dishArt[id]} alt="" />{recipe.name}</h3>
-          {FINISH[id] && <strong>{finishHint(id)} · Space / {t('Work')}</strong>}
+          {FINISH[id] && !isRoti(id) && <strong>{finishHint(id)} · Space / {t('Work')}</strong>}
           {id === 'aisKacang' && <strong>{t(specials.hawker)}</strong>}
           <p className="recipe-method">{t(recipe.method)}</p>
           <RecipeIngredients ingredients={recipe.ingredients} />
@@ -423,6 +424,7 @@ export default function App() {
   }
 
   const chef = room?.players.find(player => player.id === me)
+  const roti = room?.phase === 'playing' ? rotiGuide(room, chef, showTouchControls) : undefined
   const trainingPrompt = room?.phase === 'playing' && chef ? trainingGuide(room, chef, showTouchControls) : ''
   const host = room?.host === me
   const canStart = Boolean(room?.players.length && room.players.every(player => player.ready && player.connected))
@@ -592,13 +594,15 @@ export default function App() {
           return <article className={'ticket ' + (remaining <= 15000 ? 'ticket-urgent' : '')} key={order.id}>
             <div className="receipt-header"><span>ROJAK-ROJAK</span><span>ORDER #{String(order.id).padStart(3, '0')}</span></div>
             <div className="ticket-heading dish-line"><img src={dishArt[order.recipe]} alt="" /><strong>1 × {recipe.name}</strong></div>
-            {FINISH[order.recipe] && <strong>{finishHint(order.recipe)} · {showTouchControls ? t('Work') : 'Space'}</strong>}
+            {roti?.order === order.id && <div className="roti-next" role="status">{roti.text}</div>}
+            {FINISH[order.recipe] && !isRoti(order.recipe) && <strong>{finishHint(order.recipe)} · {showTouchControls ? t('Work') : 'Space'}</strong>}
             {order.recipe === 'aisKacang' && <strong>{t('CRUSH')} 🧊 × 3 · {showTouchControls ? t('Work') : 'Space'}</strong>}
             <RecipeIngredients ingredients={recipe.ingredients} />
-            <div className="recipe-method">{t(recipe.method)}</div>
+            {!isRoti(order.recipe) && <div className="recipe-method">{t(recipe.method)}</div>}
             {recipe.vessel === 'cup' && <div>{t('Serve in a cup')}</div>}
             {!room.training && <div className="receipt-time"><span>{t("TIME LEFT")}{order.easy && <small className="quick-order">{t('Quick order')}</small>}</span><span className="ticket-clock" role="timer">{formatTime(remaining)}</span></div>}
             {!room.training && <progress value={Math.max(0, remaining)} max={order.timeLimit} aria-label={recipe.name + ' time remaining'} />}
+            <RecipeHelp id={order.recipe} recipe={recipe} touch={showTouchControls} />
           </article>
         })}
         </div>
@@ -613,7 +617,7 @@ export default function App() {
         <button className="back ml-auto" onClick={() => { if (window.confirm(t('Leave the match and return to the main page?'))) leave() }}>{t("Back to main page")}</button>
       </div>
       {room.training && <span className="sr-only" role="status">{trainingPrompt}</span>}
-      <div className="match-board"><Suspense fallback={<CanvasFallback />}><GameCanvas room={room} me={me} trainingPrompt={trainingPrompt} touchDirection={() => touchMovement.current}
+      <div className="match-board"><Suspense fallback={<CanvasFallback />}><GameCanvas room={room} me={me} targetStation={roti?.target} trainingPrompt={trainingPrompt} touchDirection={() => touchMovement.current}
         onMove={(x, y) => { if (socket.connected) socket.volatile.emit('move', { x, y }) }} onAct={act} /></Suspense></div>
       {showTouchControls && <TouchControls onDirection={direction => { touchMovement.current = direction }} onAction={act} />}
       </section>

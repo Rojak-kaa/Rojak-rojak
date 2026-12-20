@@ -16,6 +16,7 @@ type Props = {
   onMove?: (x: number, y: number) => void
   touchDirection?: () => Direction
   trainingPrompt?: string
+  targetStation?: string
   onAct?: (action: 'use' | 'work') => void
 }
 
@@ -161,7 +162,7 @@ class KitchenScene extends Phaser.Scene {
   }
 
   update(time: number, delta: number) {
-    const { room, me, onMove, touchDirection } = this.current()
+    const { room, me, onMove, touchDirection, targetStation } = this.current()
     if (onMove && time - this.lastSent >= 45) {
       const down = (a: string, b: string) => Number(Boolean(this.keys?.[a].isDown || this.keys?.[b].isDown))
       const touch = touchDirection?.()
@@ -182,6 +183,12 @@ class KitchenScene extends Phaser.Scene {
       drawStation(this.layer, station, state, time, station.id === active)
       const cx = (station.x + .5) * TILE
       const cy = station.y * TILE + 26
+      if (station.id === targetStation) {
+        const tip = cy - 39 + 3 * Math.sin(time / 220)
+        this.layer.lineStyle(3, 0x08735c).strokeRoundedRect(cx - 28, cy - 26, 56, 53, 8)
+        this.layer.fillStyle(0x075344).fillTriangle(cx - 11, tip - 12, cx + 11, tip - 12, cx, tip + 2)
+        this.layer.fillStyle(0xffdf56).fillTriangle(cx - 7, tip - 10, cx + 7, tip - 10, cx, tip - 1)
+      }
       if (station.id === 'bread') this.sprite(cx, cy, 34)
       if (state?.item) this.food(cx, cy, state.item, 26)
       if (state?.recipe && state.status === 'cooked') this.sprite(cx, cy, 38, 'dish-' + state.recipe)

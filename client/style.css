@@ -204,6 +204,12 @@ form .button { margin-top: 9px; }
 .ticket::after { content: ""; position: absolute; inset: auto 0 -4px; height: 5px; background: linear-gradient(135deg, #fffcf2 50%, transparent 0) 0 0 / 8px 100% repeat-x, linear-gradient(225deg, #fffcf2 50%, transparent 0) 0 0 / 8px 100% repeat-x; pointer-events: none; }
 .receipt-header { display: grid; text-align: center; padding-bottom: 5px; margin-bottom: 6px; border-bottom: 1px dashed #ad9c8b; font-size: .69rem; font-weight: 800; letter-spacing: .04em; }
 .ticket-heading { font-size: .85rem; }
+.roti-next, .recipe-help button { font: 800 .85rem/1.35 Nunito, sans-serif; border-radius: 7px; padding: 7px; }
+.roti-next { margin: 5px 0; color: #07483c; background: #ffdf82; border-left: 4px solid #08735c; }
+.recipe-help button { width: 100%; margin-top: 6px; background: #115749; color: #fff6d8; min-height: 38px; }
+.recipe-help ol { list-style: decimal; padding-left: 1.5em; font: 700 .82rem/1.65 Nunito, sans-serif; }
+.recipe-help li { padding: 5px 0; border-bottom: 1px dashed #cab498; }
+.recipe-help li::marker { color: #a1391d; font-weight: 900; }
 .receipt-time { display: flex; align-items: center; justify-content: space-between; gap: 4px; margin-top: 7px; padding-top: 5px; border-top: 1px dashed #ad9c8b; font-size: .67rem; font-weight: 800; }
 .ticket .recipe-ingredients { display: grid; }
 .ticket .recipe-ingredients li { background: transparent; }
