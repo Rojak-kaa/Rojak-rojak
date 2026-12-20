@@ -6,6 +6,7 @@ export function setLanguage(value: Language) {
 }
 
 const entries = `
+Menu|Menu|菜单|உணவுப் பட்டியல்
 Roti dough|Doh roti|面团|ரொட்டி மாவு
 ROTI DOUGH|DOH ROTI|面团|ரொட்டி மாவு
 Butter|Mentega|黄油|வெண்ணெய்

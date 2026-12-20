@@ -143,51 +143,64 @@ function finishHint(id: string) {
 function ServiceBriefing({ online, chef, room, onReady, onLeave, error }: {
   online: boolean; chef?: Player; room: Room; onReady: () => void; onLeave: () => void; error: string
 }) {
-  const [reply, setReply] = useState(false)
-  const firstDish = menuFor(room.difficulty, room.training, room.shop)[0]
+  const menu = menuFor(room.difficulty, room.training, room.shop)
+  const [selected, select] = useState(menu[0])
+  const recipe = recipeFor(room.difficulty, selected)
   const connected = room.players.filter(player => player.connected)
   const ready = connected.filter(player => player.ready).length
   return <main className="shell inner briefing">
-    <button className="button secondary compact briefing-back" onClick={onLeave}>{t("Back to main page")}</button>
-    <div className="room-heading"><div><span className="eyebrow">{t(room.training ? 'UNTIMED PRACTICE' : 'PRE-GAME GUIDE')}</span><h1>{room.training ? RECIPES[room.training].name + ' · ' + t('Training') : t('Before service')}</h1></div><Status online={online} /></div>
-    <section className="service-chat" aria-live="polite">
-      <div><span aria-hidden="true">🧕🏽</span><p><strong>{t('Customer')}</strong><br/> {t('Could I have one')} {RECIPES[firstDish].name}?</p></div>
-      <div className="chef-reply"><p><strong>{chef?.name}</strong><br/>{t('Coming right up!')}</p><span aria-hidden="true">👩‍🍳</span></div>
-      {!reply && <button className="button secondary compact" onClick={() => setReply(true)}>{t('Any tips, chef?')} →</button>}
-      {reply && <div><span aria-hidden="true">👨‍🍳</span><p>{t(specials[room.shop ?? ''] ?? 'Collect hot food before the burn countdown reaches zero. Use clean dishware to plate and deliver at Serve.')}</p></div>}
-      <strong>{t('Go to Orders on the green rug and press {use}.').replace('{use}', 'E / ' + t('Use'))} {t('Serve at the check mark.')}</strong>
-    </section>
-    <section className="panel briefing-controls" aria-label="Kitchen instructions">
-      <p><kbd>WASD</kbd> or arrow keys <strong>{t("Move")}</strong></p>
-      <p><kbd>E</kbd> <strong>{t("Pick up, place, plate, or serve")}</strong></p>
-      <p><kbd>E</kbd> <strong>{t('Drop or pick up a floor item')}</strong></p>
-      <p><kbd>Space</kbd> <strong>{t("Work at the highlighted station")}</strong></p>
-    </section>
-    <p className="briefing-tip">{t('Chop marked ingredients at a cutting board. Fry ikan bilis at the fryer when it’s on the recipe.')} <kbd>E</kbd> {t('Pick up, place, serve')} · <kbd>Space</kbd> {t('Work at a station')}. {t('Collect hot food before the burn countdown reaches zero. Use clean dishware to plate and deliver at Serve.')}</p>
-    <h2 className="briefing-menu-title">{room.training ? t('Practice recipe') : room.shop ? SHOPS[room.shop].name : t(room.difficulty) + ' · ' + t(DIFFICULTIES[room.difficulty].category)}</h2>
-    <ul className="briefing-menu">
-      {menuFor(room.difficulty, room.training, room.shop).map(id => {
-        const recipe = recipeFor(room.difficulty, id)
-        return <li className="panel briefing-recipe" key={id} style={{ borderTopColor: recipe.color }}>
-          <h3 className="dish-line"><img src={dishArt[id]} alt="" />{recipe.name}</h3>
-          {FINISH[id] && !isRoti(id) && <strong>{finishHint(id)} · Space / {t('Work')}</strong>}
-          {id === 'aisKacang' && <strong>{t(specials.hawker)}</strong>}
-          <p className="recipe-method">{t(recipe.method)}</p>
-          <RecipeIngredients ingredients={recipe.ingredients} />
-          {recipe.included && <small>{t(recipe.included)}</small>}
-        </li>
-      })}
-    </ul>
-    <div className="briefing-actions">
-      <button className="button primary" disabled={!online || !chef || chef.ready} onClick={onReady}>{t(chef?.ready ? 'Ready' : 'Ready to cook')}</button>
-      <p role="status">{room.training ? t('Follow the recipe and serve one dish to complete the lesson.') : connected.length > 1 ? ready + ' / ' + connected.length + ' · ' + t('Ready') : t('The timer starts when you’re ready.')}</p>
+    <div className="briefing-nav">
+      <button className="back" onClick={onLeave}>← {t("Back to main page")}</button>
+      <Status online={online} />
     </div>
+    <div className="service-menu">
+      <section className="service-intro">
+        <div className="shop-picture" aria-hidden="true" />
+        <div className="service-chat">
+          <span className="eyebrow">{t(room.training ? 'UNTIMED PRACTICE' : 'PRE-GAME GUIDE')}</span>
+          <h1>{room.shop ? SHOPS[room.shop].name : t('Before service')}</h1>
+          <p><span aria-hidden="true">🧕🏽</span> {t('Could I have one')} {RECIPES[menu[0]].name}?</p>
+          <p className="chef-reply">{t('Coming right up!')} <span aria-hidden="true">👩‍🍳</span></p>
+          <details><summary>{t('Any tips, chef?')}</summary>
+            {t(specials[room.shop ?? ''] ?? 'Collect hot food before the burn countdown reaches zero. Use clean dishware to plate and deliver at Serve.')}
+          </details>
+        </div>
+      </section>
+      <section className="menu-book">
+        <h2>{t(room.training ? 'Practice recipe' : 'Menu')}</h2>
+        {menu.length > 1 && <div className="menu-picks">
+          {menu.map(id => <button key={id} aria-pressed={selected === id} onClick={() => select(id)}>
+            <img src={dishArt[id]} alt="" />{RECIPES[id].name}
+          </button>)}
+        </div>}
+        <div className="menu-detail" aria-live="polite">
+          <img src={dishArt[selected]} alt="" />
+          <div><h3>{recipe.name}</h3><RecipeIngredients ingredients={recipe.ingredients} />
+          <p>{t(recipe.method)}</p>
+          {FINISH[selected] && !isRoti(selected) && <strong>{finishHint(selected)} · Space / {t('Work')}</strong>}
+          {selected === 'aisKacang' && <small>{t(specials.hawker)}</small>}
+          {recipe.included && <small>{t(recipe.included)}</small>}</div>
+        </div>
+        <p className="first-task">{t('Go to Orders on the green rug and press {use}.').replace('{use}', 'E / ' + t('Use'))}</p>
+        <div className="briefing-actions">
+          <button className="button primary" disabled={!online || !chef || chef.ready} onClick={onReady}>{t(chef?.ready ? 'Ready' : 'Ready to cook')} →</button>
+          <span role="status">{room.training ? t('Untimed practice') : connected.length > 1 ? ready + ' / ' + connected.length + ' · ' + t('Ready') : t('The timer starts when you’re ready.')}</span>
+        </div>
+      </section>
+    </div>
+    <div className="briefing-controls"><span><kbd>WASD</kbd> / {t('Arrow keys')} · {t('Move')}</span><span><kbd>E</kbd> {t('Pick up, drop, serve')}</span><span><kbd>Space</kbd> {t('Work at a station')}</span></div>
     {error && <p className="error" role="alert">{t(error)}</p>}
   </main>
 }
 
 function CanvasFallback() {
   return <div className="canvas-wrap canvas-fallback">Heating up the kitchen…</div>
+}
+
+function controlHint(text: string, touch: boolean) {
+  if (!touch) return text
+  return text.replaceAll('E / ' + t('Use'), t('Use')).replaceAll('Space / ' + t('Work'), t('Work'))
+    .replace(/\bE\b/g, t('Use')).replace(/\bSpace\b/g, t('Work'))
 }
 
 function guidance(room: Room, player?: Player) {
@@ -473,7 +486,7 @@ export default function App() {
     </main>
   }
 
-  return <div className="site">
+  return <div className="site" data-shop={room?.shop ?? shopMenu ?? undefined}>
     {phase !== 'playing' && <header className={onLanding ? 'topbar landing-topbar' : 'topbar'}>
       <div className="shell nav">
         <button className="brand" onClick={() => { if (!room) { setPage('home'); window.scrollTo(0, 0) } }} aria-label="Rojak-rojak home">
@@ -574,13 +587,13 @@ export default function App() {
     {room?.phase === 'playing' && room.game && <main className={'match' + (showTouchControls ? ' match-with-touch' : '')}>
       <aside className="order-rail" aria-labelledby="order-rail-title">
         <div className="order-rail-heading">
-          {room.shop && <span className="shop-service-name">{SHOPS[room.shop].name}</span>}
-          {!room.training && <div className="service-score">{t("Score")} <strong>{room.game.score}</strong></div>}
-          <h1 id="order-rail-title">{t(room.training ? 'Training order' : 'Customer orders')}</h1>
+          <div className="shop-service-name">{room.shop ? SHOPS[room.shop].name : 'Rojak-rojak'}</div>
           {room.training ? <span className="practice-mode">{t("Untimed practice")}</span> : <div className={'round-clock' + (roundLeft <= 20000 ? ' clock-urgent' : '')}>
-            <span>{t("Round left")}</span><strong role="timer">{formatTime(roundLeft)}</strong>
+            <strong role="timer" aria-label={t('Round left')}>◷ {formatTime(roundLeft)}</strong>
+            <span>{t('Score')} <b>{room.game.score}</b></span>
             <progress value={roundLeft} max={room.game.duration} aria-label="Round time remaining" />
           </div>}
+          <h1 id="order-rail-title">{t(room.training ? 'Training order' : 'Customer orders')}</h1>
         </div>
         <div className="tickets" tabIndex={0} aria-label="Order tickets">
         {room.game.orders.length === 0 && <div className="empty-slot">{t("Waiting for the next order…")}</div>}
@@ -592,33 +605,38 @@ export default function App() {
             <p>{t('Go to Orders on the green rug and press {use}.').replace('{use}', showTouchControls ? t('Use') : 'E')}</p>
           </article>
           return <article className={'ticket ' + (remaining <= 15000 ? 'ticket-urgent' : '')} key={order.id}>
-            <div className="receipt-header"><span>ROJAK-ROJAK</span><span>ORDER #{String(order.id).padStart(3, '0')}</span></div>
+            <div className="receipt-header"><span>#{String(order.id).padStart(3, '0')} {order.easy && !room.training && <span title={t('Quick order')} aria-label={t('Quick order')}>⚡</span>}</span>
+              {!room.training && <span className="ticket-clock" role="timer" aria-label={t('TIME LEFT')}>{formatTime(remaining)}</span>}
+            </div>
+            {!room.training && <progress value={Math.max(0, remaining)} max={order.timeLimit} aria-label={recipe.name + ' time remaining'} />}
             <div className="ticket-heading dish-line"><img src={dishArt[order.recipe]} alt="" /><strong>1 × {recipe.name}</strong></div>
             {roti?.order === order.id && <div className="roti-next" role="status">{roti.text}</div>}
-            {FINISH[order.recipe] && !isRoti(order.recipe) && <strong>{finishHint(order.recipe)} · {showTouchControls ? t('Work') : 'Space'}</strong>}
-            {order.recipe === 'aisKacang' && <strong>{t('CRUSH')} 🧊 × 3 · {showTouchControls ? t('Work') : 'Space'}</strong>}
             <RecipeIngredients ingredients={recipe.ingredients} />
+            {order.recipe === 'aisKacang' && <strong>{t('CRUSH')} 🧊 × 3 · {showTouchControls ? t('Work') : 'Space'}</strong>}
             {!isRoti(order.recipe) && <div className="recipe-method">{t(recipe.method)}</div>}
+            {FINISH[order.recipe] && !isRoti(order.recipe) && <strong>{finishHint(order.recipe)} · {showTouchControls ? t('Work') : 'Space'}</strong>}
             {recipe.vessel === 'cup' && <div>{t('Serve in a cup')}</div>}
-            {!room.training && <div className="receipt-time"><span>{t("TIME LEFT")}{order.easy && <small className="quick-order">{t('Quick order')}</small>}</span><span className="ticket-clock" role="timer">{formatTime(remaining)}</span></div>}
-            {!room.training && <progress value={Math.max(0, remaining)} max={order.timeLimit} aria-label={recipe.name + ' time remaining'} />}
             <RecipeHelp id={order.recipe} recipe={recipe} touch={showTouchControls} />
           </article>
         })}
         </div>
       </aside>
       <section className="play-kitchen" aria-label="Kitchen">
-      <div className="match-under"><span role="status">{!online ? t('Connection lost. Reconnecting…') : t(notice || guidance(room, chef))}</span><span>{t("Clean plates")} <b>{room.game.clean}</b> · {t('Returned')} <b>{room.game.dirty}</b>
-        {room.game.stations.cups && <> · {t('Clean cups')} <b>{room.game.cleanCups}</b> · {t('Cup returns')} <b>{room.game.dirtyCups}</b></>}
-      </span></div>
-      <div className="control-strip">
-        {!showTouchControls && <><span><kbd>WASD</kbd> / {t('Arrow keys')} · {t('Move')}</span><span><kbd>E</kbd> · {t('Pick up, drop, serve')}</span><span><kbd>Space</kbd> · {t('Work at a station')}</span></>}
-        <button type="button" className="back" aria-pressed={showTouchControls} onClick={() => setShowTouchControls(enabled => !enabled)}>{t('On-screen controls')}</button>
-        <button className="back ml-auto" onClick={() => { if (window.confirm(t('Leave the match and return to the main page?'))) leave() }}>{t("Back to main page")}</button>
+      <div className="kitchen-tools">
+        <div className="stock">
+          <span>🍽️ {room.game.clean} <small>↩ {room.game.dirty}</small><span className="sr-only">{t('Clean plates')} / {t('Returned')}</span></span>
+          {room.game.stations.cups && <span>☕ {room.game.cleanCups} <small>↩ {room.game.dirtyCups}</small><span className="sr-only">{t('Clean cups')} / {t('Cup returns')}</span></span>}
+        </div>
+        <button type="button" aria-pressed={showTouchControls} onClick={() => setShowTouchControls(enabled => !enabled)}>{t('On-screen controls')}</button>
+        <button onClick={() => { if (window.confirm(t('Leave the match and return to the main page?'))) leave() }}>↩ {t("Back to main page")}</button>
       </div>
       {room.training && <span className="sr-only" role="status">{trainingPrompt}</span>}
       <div className="match-board"><Suspense fallback={<CanvasFallback />}><GameCanvas room={room} me={me} targetStation={roti?.target} trainingPrompt={trainingPrompt} touchDirection={() => touchMovement.current}
         onMove={(x, y) => { if (socket.connected) socket.volatile.emit('move', { x, y }) }} onAct={act} /></Suspense></div>
+      <div className="game-help">
+        <span role="status">{!online ? t('Connection lost. Reconnecting…') : controlHint(t(notice || guidance(room, chef)), showTouchControls)}</span>
+        {!showTouchControls && <div><kbd>WASD</kbd> {t('Move')}　<kbd>E</kbd> {t('Use')}　<kbd>Space</kbd> {t('Work')}</div>}
+      </div>
       {showTouchControls && <TouchControls onDirection={direction => { touchMovement.current = direction }} onAction={act} />}
       </section>
     </main>}
@@ -657,6 +675,7 @@ export default function App() {
       }} />
     </Dialog>}
     {shopMenu && !room && <Dialog title={SHOPS[shopMenu].name} close={() => setShopMenu(undefined)}>
+      <div className="shop-picture" aria-hidden="true" />
       <div className="shop-actions">
         <button className="button primary" disabled={pending} onClick={() => startSolo(undefined, shopMenu)}>{t('Play Solo')}</button>
         <button className="button secondary" disabled={pending} onClick={() => openLobby(shopMenu)}>{t('Play Team')}</button>

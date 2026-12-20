@@ -9,12 +9,29 @@ export const WORLD_WIDTH = WIDTH * TILE
 export const WORLD_HEIGHT = HEIGHT * TILE
 const hex = (color: string) => Phaser.Display.Color.HexStringToColor(color).color
 
-export function floor(g: Phaser.GameObjects.Graphics) {
-  g.fillStyle(0x2c2633).fillRoundedRect(0, 0, WORLD_WIDTH, WORLD_HEIGHT, 22)
+const interiors: Record<string, { wall: number; accent: number; tiles: number[] }> = {
+  chickenRice: { wall: 0x802b21, accent: 0xe25432, tiles: [0xffe7c4, 0xfff2d9] },
+  mamak: { wall: 0x074238, accent: 0x24816a, tiles: [0xffefcc, 0xf4dfab] },
+  kopitiam: { wall: 0x493328, accent: 0x6db3a1, tiles: [0xfaf1dc, 0xdde9d8] },
+  hawker: { wall: 0x1d3153, accent: 0xd85a35, tiles: [0xffedd6, 0xf3ddc4] }
+}
+
+export function floor(g: Phaser.GameObjects.Graphics, shop?: string | null) {
+  const { wall, accent, tiles } = interiors[shop ?? 'hawker'] ?? interiors.hawker
+  g.fillStyle(wall).fillRoundedRect(0, 0, WORLD_WIDTH, WORLD_HEIGHT, 22)
+  g.fillStyle(0xdabd94).fillRect(TILE, TILE, WORLD_WIDTH - TILE*2, WORLD_HEIGHT - TILE*2)
   for (let y = 1; y < HEIGHT - 1; y++) {
     for (let x = 1; x < WIDTH - 1; x++) {
-      const stripe = y < 3 ? [0xf5d9b0, 0xf9e4c4] : [0xf4e9d6, 0xfff5e4]
-      g.fillStyle(stripe[(x + y) % 2]).fillRect(x * TILE, y * TILE, TILE, TILE)
+      const px = x*TILE, py = y*TILE
+      g.fillStyle(tiles[(x + y) % 2]).fillRoundedRect(px, py, TILE-1, TILE-1, 3)
+      if (x === 1 || y === 1) continue
+      if (shop === 'kopitiam') {
+        for (const dx of [-5, 5]) for (const dy of [-5, 5]) {
+          g.fillStyle(0x50917d, .4).fillCircle(px+dx, py+dy, 3)
+        }
+      } else if (shop === 'mamak') {
+        g.fillStyle(0xbf9946, .6).fillTriangle(px-6,py,px,py-6,px+6,py).fillTriangle(px-6,py,px,py+6,px+6,py)
+      }
     }
   }
   // The front of house has a timber floor and a woven rug.
@@ -25,13 +42,37 @@ export function floor(g: Phaser.GameObjects.Graphics) {
   for (const x of [591,697]) for (const y of [259,357]) {
     g.fillStyle(0xffce70).fillTriangle(x-6,y,x,y-7,x+6,y).fillTriangle(x-6,y,x,y+7,x+6,y)
   }
-  g.fillStyle(0x584250).fillRoundedRect(12, 10, WORLD_WIDTH - 24, 36, 12)
-  g.fillStyle(0x695162).fillRoundedRect(12, WORLD_HEIGHT - 44, WORLD_WIDTH - 24, 29, 10)
-  for (const x of [21, WORLD_WIDTH - 37]) {
-    g.fillStyle(0x7d5861).fillRoundedRect(x, 58, 16, WORLD_HEIGHT - 116, 7)
-    for (let y = 74; y < WORLD_HEIGHT - 65; y += 48) {
-      g.fillStyle(0xa67b7b).fillRoundedRect(x + 3, y, 10, 20, 4)
+  // A scalloped canopy, with lanterns, brass trim or cafe tiles on the side walls.
+  const stripe = (WORLD_WIDTH - 24) / 24
+  for (let i = 0; i < 24; i++) {
+    const x = 12 + i*stripe
+    g.fillStyle(i % 2 ? 0xffdf96 : accent).fillRoundedRect(x, 9, stripe, 30, { tl: 2, tr: 2, bl: 12, br: 12 })
+    g.fillStyle(0xffffff,.2).fillRect(x+2, 12, stripe-4, 4)
+  }
+  g.fillStyle(0x261506,.18).fillRect(56, 56, WORLD_WIDTH-112, 5)
+  for (const x of [28, WORLD_WIDTH - 28]) {
+    g.fillStyle(accent,.32).fillRoundedRect(x-14, 56, 28, WORLD_HEIGHT-112, 14)
+    for (let y = 84; y < WORLD_HEIGHT-56; y += 84) {
+      if (shop === 'chickenRice') {
+        g.fillStyle(0xffc45b).fillRect(x-5,y-17,10,34).fillRect(x-1,y+16,2,8)
+        g.fillStyle(0xed4223).fillEllipse(x,y,30,28)
+        g.fillStyle(0xff9162).fillEllipse(x,y,12,26)
+      } else if (shop === 'kopitiam') {
+        g.fillStyle(0xb5e1ca).fillRoundedRect(x-10,y-10,20,20,4)
+        g.fillStyle(0x247060).fillEllipse(x,y,8,18).fillEllipse(x,y,18,8)
+      } else if (shop === 'mamak') {
+        g.fillStyle(0xffc343).fillTriangle(x-10,y,x,y-16,x+10,y).fillTriangle(x-10,y,x,y+16,x+10,y)
+        g.fillStyle(wall).fillCircle(x,y,4)
+      } else {
+        g.fillStyle(0xffad51,.22).fillCircle(x,y,21)
+        g.fillStyle(0xffd36a).fillCircle(x,y,10)
+        g.fillStyle(0xfff4bd).fillCircle(x,y,6)
+      }
     }
+  }
+  g.fillStyle(accent,.55).fillRoundedRect(15,WORLD_HEIGHT-39,WORLD_WIDTH-30,23,10)
+  for (let x = 35; x < WORLD_WIDTH-20; x += 35) {
+    g.fillStyle(0xffe1a4,.8).fillCircle(x,WORLD_HEIGHT-28,3)
   }
 }
 
