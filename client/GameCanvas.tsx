@@ -4,7 +4,7 @@ import { dishArt } from './dishArt'
 import { FINISH, INGREDIENTS, nearestStation, SPAWNS, stationsFor } from '../shared/kitchen.mjs'
 import { drawChef, drawnIngredients, drawItem, drawStation, floor, TILE, WORLD_HEIGHT, WORLD_WIDTH } from './art'
 import { t } from './i18n'
-import { ingredientIcon } from './ingredientIcons'
+import { dicedChicken, ingredientIcon } from './ingredientIcons'
 import breadIcon from './assets/bread-icon.png'
 import { drawEcoWalk, ecoPortrait, garmentHem, tintEcoPortrait, usesEcoPortrait } from './ecoPortrait'
 import type { Item, Player, Room } from './model'
@@ -58,6 +58,7 @@ class KitchenScene extends Phaser.Scene {
   preload() {
     for (const [id, src] of Object.entries(dishArt)) this.load.image('dish-' + id, src)
     this.load.image('bread-source', breadIcon)
+    this.load.image('diced-chicken', dicedChicken)
     this.load.image('eco-chef', ecoPortrait)
   }
 
@@ -74,6 +75,7 @@ class KitchenScene extends Phaser.Scene {
   private food(x: number, y: number, item: Item, size: number) {
     if (!item.name) return
     if (item.kind === 'dish') this.sprite(x, y, size * 1.3, 'dish-' + item.name)
+    else if (item.name === 'chicken' && item.kind === 'chopped') this.sprite(x, y, size, 'diced-chicken')
     else if (item.name === 'bread') this.sprite(x, y, size)
     else if (!drawnIngredients.has(item.name)) {
       this.icon(x, y, ingredientIcon(item.name), size * .82)
@@ -184,7 +186,12 @@ class KitchenScene extends Phaser.Scene {
       if (state?.item) this.food(cx, cy, state.item, 26)
       if (state?.recipe && state.status === 'cooked') this.sprite(cx, cy, 38, 'dish-' + state.recipe)
       if (state && ['loaded','firstSide','finish','cooking'].includes(state.status)) {
-        state.ingredients.forEach((id, i, all) => this.icon(cx + (i - (all.length - 1) / 2) * 12, cy, ingredientIcon(id), 15))
+        state.ingredients.forEach((id, i, all) => {
+          const x = cx + (i - (all.length - 1) / 2) * 12
+          // Only chopped chicken can enter a recipe batch. The oven holds a separate raw item.
+          if (id === 'chicken') this.sprite(x, cy, 17, 'diced-chicken')
+          else this.icon(x, cy, ingredientIcon(id), 15)
+        })
       }
       const label = this.stationTimers.get(station.id)
       if (!label || !room) continue

@@ -9,7 +9,7 @@ import { LANGUAGES } from '../shared/profile.mjs'
 import type { Language } from '../shared/profile.mjs'
 import { accountRequest, LanguagePicker, OutfitPreview, SignIn, Wardrobe } from './Account'
 import { setLanguage, t } from './i18n'
-import { ingredientIcon } from './ingredientIcons'
+import { dicedChicken, ingredientIcon } from './ingredientIcons'
 import breadIcon from './assets/bread-icon.png'
 import TouchControls from './TouchControls'
 import { trainingGuide } from './trainingGuide'
@@ -88,7 +88,10 @@ function RecipeIngredients({ ingredients }: { ingredients: string[] }) {
     const ingredient = INGREDIENTS[id]
     const name = id === 'bilis' ? 'Fried ikan bilis' : ingredient.name
     return <li key={id} style={{ borderInlineStartColor: ingredient.color }}>
-      <span className={'ingredient-icon' + (id === 'bread' ? ' bread-icon' : '')} aria-hidden="true">{id === 'bread' ? <img src={breadIcon} alt="" /> : ingredientIcon(id)}</span>
+      <span className={'ingredient-icon' + (id === 'bread' ? ' bread-icon' : '')} aria-hidden="true">
+        {id === 'chicken' ? <img src={dicedChicken} width="20" height="20" alt="" /> :
+          id === 'bread' ? <img src={breadIcon} alt="" /> : ingredientIcon(id)}
+      </span>
       {t(name)}{ingredient.chop && <strong className="chop-first">{t('Chop first')}</strong>}
     </li>
   })}</ul>
