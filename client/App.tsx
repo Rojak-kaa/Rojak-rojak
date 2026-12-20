@@ -14,7 +14,8 @@ import TouchControls from './TouchControls'
 import { trainingGuide } from './trainingGuide'
 import type { Direction } from './TouchControls'
 import kitchenCrew from './assets/kitchen-crew.webp'
-import foodTown from './assets/food-town-signs.webp'
+import foodTown from './assets/town-dusk.png'
+import portraitTown from './assets/town-portrait.png'
 
 const GameCanvas = lazy(() => import('./GameCanvas'))
 const socket = io({ autoConnect: false })
@@ -447,8 +448,16 @@ export default function App() {
         </button>
         <div className="nav-actions">
           {!room && <button className="button secondary compact" onClick={openProfile}>{t('Profile & outfit')}</button>}
-          <button className="icon-btn" aria-label={sound ? 'Mute sound' : 'Unmute sound'} aria-pressed={sound} onClick={toggleSound}>{sound ? '◖))' : '◖×'}</button>
-          <button className="icon-btn gear" aria-label="Settings" onClick={() => setSettings(true)}>⚙</button>
+          <button className="icon-btn" aria-label={sound ? 'Mute sound' : 'Unmute sound'} aria-pressed={sound} onClick={toggleSound}>
+            <svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinejoin="round" strokeLinecap="round">
+              <path fill="currentColor" d="M3 9h4l5-5v16l-5-5H3Z"/><path d={sound ? 'M16 8q4 4 0 8M19 5q6 7 0 14' : 'M16 9l6 6m0-6-6 6'}/>
+            </svg>
+          </button>
+          <button className="icon-btn gear" aria-label="Settings" onClick={() => setSettings(true)}>
+            <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
+              <path d="M3 7h3m6 0h9M3 17h9m6 0h3"/><circle cx="9" cy="7" r="3"/><circle cx="15" cy="17" r="3"/>
+            </svg>
+          </button>
         </div>
       </div>
     </header>}
@@ -457,9 +466,12 @@ export default function App() {
       <section className="landing-hero" aria-labelledby="landing-title">
         <h1 id="landing-title" className="sr-only">Malaysian Food Town</h1>
         <div className="landing-scene">
-          <img src={foodTown} alt="An illustrated Malaysian town map with four food shops and a traditional house." width="1536" height="1024" fetchPriority="high" />
+          <picture>
+            <source media="(orientation: portrait)" srcSet={portraitTown} />
+            <img src={foodTown} alt="Four food shops around a kampung house at dusk in Kuala Lumpur." width="1672" height="941" fetchPriority="high" />
+          </picture>
           {Object.entries(SHOPS).map(([id, shop]) => <button key={id} type="button" className={'town-building town-building-' + id}
-            aria-label={t(shop.name)} disabled={pending} style={{ left: shop.x + '%', top: shop.y + '%' }}
+            aria-label={t(shop.name)} disabled={pending}
             onClick={() => { setError(''); setShopMenu(id) }} />)}
           <button type="button" className="town-building town-building-profile" aria-label={t('Your profile')} onClick={openProfile} />
         </div>

@@ -144,17 +144,41 @@ form .button { margin-top: 9px; }
   *, *::before, *::after { scroll-behavior: auto !important; transition: none !important; }
 }
 
-.landing-topbar { position: absolute; inset: 0 0 auto; z-index: 3; border: 0; background: linear-gradient(#251820d9, #25182088 64%, transparent); }
-.landing-topbar .brand { color: #fff8ed; text-shadow: 0 2px 5px #21151a; }
-.landing-hero { height: 100dvh; overflow: auto hidden; background: #241d23; }
-.landing-scene { position: relative; width: 100%; min-width: 112dvh; height: 100%; }
-.landing-scene img { display: block; width: 100%; height: 100%; object-fit: fill; }
-.town-building { position: absolute; width: 24%; height: 32%; transform: translate(-50%, -50%); border: 2px solid transparent; border-radius: 14%; background: transparent; cursor: pointer; }
-.town-building:hover, .town-building:focus-visible { border-color: #fff3b8; background: #ffe29624; }
-.town-building-mamak { height: 27%; }
-.town-building-hawker { width: 31%; }
-.town-building-kopitiam { width: 27%; height: 35%; }
-.town-building-profile { left: 50%; top: 36%; height: 26%; }
+.landing-topbar { position: absolute; inset: 0 0 auto; z-index: 3; border: 0; background: linear-gradient(#081a37a3, transparent); pointer-events: none; }
+.landing-topbar button { pointer-events: auto; }
+.landing-topbar .nav { width: 95%; min-height: clamp(54px, 8dvh, 88px); }
+.landing-topbar .brand-icon { display: none; }
+.landing-topbar .nav-actions button {
+  background: #fff3cd; color: #114a42; border: 2px solid #693422; border-radius: 24px;
+  box-shadow: inset 0 0 0 2px #ffcf76, 0 3px #522517, 0 5px 10px #120e3055;
+}
+.landing-topbar .nav-actions button:hover { background: #ffda85; }
+.landing-topbar .compact { min-height: 41px; padding: 6px 16px; }
+.landing-hero { height: 100dvh; overflow: hidden; background: #142744; }
+.landing-scene { position: relative; height: 100%; }
+.landing-scene img { display: block; width: 100%; height: 100%; }
+.town-building { position: absolute; border-radius: 32%; background: transparent; touch-action: manipulation; }
+.town-building-chickenRice { inset: 9% 68% 55% 6%; }
+.town-building-mamak { inset: 9% 4% 56% 66%; }
+.town-building-hawker { inset: 47% 65% 11% 0; }
+.town-building-kopitiam { inset: 48% 1% 12% 68%; }
+.town-building-profile { inset: 21% 36% 38% 36%; }
+@media (orientation: portrait) {
+  .town-building-chickenRice { inset: 16% 54% 68% 4%; }
+  .town-building-mamak { inset: 15% 3% 68% 53%; }
+  .town-building-hawker { inset: 57% 49% 24% 0; }
+  .town-building-kopitiam { inset: 57% 0 24% 54%; }
+  .town-building-profile { inset: 33% 21% 44%; }
+}
+.town-building::after {
+  content: ""; position: absolute; left: 50%; top: 4%; width: clamp(22px, 3vmin, 38px); aspect-ratio: 1;
+  background: #ffda54; border: 3px solid #fff9cc; border-radius: 50% 50% 5% 50%;
+  box-shadow: 2px 2px 0 2px #753118; transform: translate(-50%,-48%) rotate(45deg);
+  opacity: 0; transition: opacity .15s;
+}
+.town-building:is(:hover,:focus-visible,:active) { background: radial-gradient(#ffef913b, transparent 72%); }
+.town-building:is(:hover,:focus-visible,:active)::after { opacity: 1; }
+.town-building:focus-visible { outline: 3px dashed #fff2a4; outline-offset: -4px; }
 
 .match { display: grid; grid-template-columns: clamp(150px, 19vw, 240px) minmax(0, 1fr); gap: 10px; width: 100%; height: 100dvh; padding: 10px; background: #312932; }
 .order-rail { min-height: 0; display: flex; flex-direction: column; gap: 9px; padding: 11px; border-radius: 12px; background: #eee1ce; }
@@ -323,14 +347,14 @@ form .button { margin-top: 9px; }
 }
 .dialog h2 { font-size: 1.95rem; line-height: 1.08; }
 .brand { font-size: 1.6rem; }
-.landing-topbar .brand { color: #ffefb2; text-shadow: 0 2px 0 #742b18, 0 3px 7px #281a11; }
+.landing-topbar .brand { font-size: clamp(1.6rem, 3vw, 2.75rem); color: #ffefb2; paint-order: stroke fill; -webkit-text-stroke: .12em #502115; text-shadow: 0 .1em #a63418, 0 .15em .2em #281a11; transform: rotate(-3deg); }
 .site:has(.inner) { background: radial-gradient(#ddc79260 1px, transparent 1.5px) 0 0 / 16px 16px, var(--cream); }
 .panel { border: 2px solid #cdbd96; box-shadow: 0 5px #dfcca2; }
 .topbar:not(.landing-topbar) { border-bottom: 4px solid var(--jade); }
 .match { background: #123e36; }
 .order-rail { background: #fff0cf; border-top: 5px solid #e9ad44; }
 .touch-controls, .round-clock:not(.clock-urgent) { background: #105448; }
-.town-building:hover, .town-building:focus-visible { box-shadow: 0 0 24px #ffef92aa, inset 0 0 22px #fff8b688; }
+
 @media (max-width: 600px) {
   .landing-topbar .brand-icon { display: none; }
   .landing-topbar .brand { font-size: 1.22rem; white-space: nowrap; }
