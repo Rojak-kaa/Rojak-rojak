@@ -218,7 +218,8 @@ test('sign-in, language and outfit survive a server restart', async () => {
 
 function stationPaths(stations) {
   const blocked = new Set(stations.map(({ x, y }) => y * WIDTH + x))
-  const positions = SPAWNS.map(([x, y]) => [Math.floor(x), Math.floor(y)])
+  // Start from one chef so disconnected sections cannot mask each other.
+  const positions = [SPAWNS[0].map(Math.floor)]
   const steps = [[1, 0], [-1, 0], [0, 1], [0, -1]]
   const seen = new Set(positions.map(([x, y]) => y * WIDTH + x))
   for (const [x, y] of positions) {
@@ -230,6 +231,10 @@ function stationPaths(stations) {
       seen.add(key)
       positions.push([nx, ny])
     }
+  }
+  for (const [x, y] of SPAWNS) {
+    const key = Math.floor(y) * WIDTH + Math.floor(x)
+    assert.ok(!blocked.has(key) && seen.has(key), 'Every spawn needs a clear route to the other chefs')
   }
   return Object.fromEntries(stations.map(({ id, x, y }) => {
     const access = steps.find(([dx, dy]) => seen.has((y + dy) * WIDTH + x + dx))
@@ -254,6 +259,24 @@ test('Hawker Centre ice crusher lesson is playable with the full shop layout', (
   verifyMenu('Hard', { ...DIFFICULTIES.Hard, pool: ['aisKacang'] }, 'aisKacang', 'hawker')
 })
 
+test('restaurants have distinct walking paths and unobstructed guest areas', () => {
+  const plans = new Set()
+  for (const shop of Object.keys(SHOPS)) {
+    const stations = stationsFor('Easy', null, shop)
+    assert.equal(new Set(stations.map(s => s.id)).size, stations.length)
+    const occupied = new Set(stations.map(s => s.y * WIDTH + s.x))
+    plans.add([...occupied].sort((a,b) => a-b).join(','))
+    const guest = stations.find(s => s.kind === 'guests')
+    for (let y = guest.y - 1; y <= guest.y + 1; y++) {
+      for (let x = guest.x - 1; x <= guest.x + 1; x++) {
+        assert.ok(x > 0 && y > 0 && x < WIDTH - 1 && y < HEIGHT - 1)
+        if (x !== guest.x || y !== guest.y) assert.ok(!occupied.has(y * WIDTH + x))
+      }
+    }
+  }
+  assert.equal(plans.size, Object.keys(SHOPS).length)
+})
+
 for (const [id, shop] of Object.entries(SHOPS)) {
   test(shop.name + ' tutorial serves one dish in the shop kitchen', () => {
     assert.ok(shop.pool.includes(shop.tutorial))
@@ -264,10 +287,7 @@ for (const [id, shop] of Object.entries(SHOPS)) {
   test(shop.name + ' stocks and serves its own menu', () => {
     const layout = stationsFor('Easy', null, id)
     assert.equal(new Set(layout.map(({ x, y }) => x + ',' + y)).size, layout.length)
-    assert.equal(layout.find(station => station.id === 'potA').y, 7)
-    for (const drink of shop.pool.map(key => recipeFor('Easy', key)).filter(recipe => recipe.vessel === 'cup')) {
-      for (const ingredient of drink.ingredients) assert.equal(layout.find(station => station.id === ingredient).x, 1)
-    }
+    assert.equal(layout.filter(station => station.kind === 'pot').length, 2)
     verifyMenu('Easy', { ...DIFFICULTIES.Easy, pool: shop.pool }, null, id)
     verifyMenu('Easy', { ...DIFFICULTIES.Easy, pool: shop.pool }, null, id, 'potB')
   })

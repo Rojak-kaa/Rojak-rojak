@@ -1,3 +1,4 @@
+import { floorPlans } from './floorPlans.mjs'
 import { SHOPS, SHOP_INGREDIENTS, SHOP_RECIPES } from './shops.mjs'
 export { SHOPS }
 
@@ -81,51 +82,44 @@ export function menuFor(difficulty, training, shop) {
   return shop ? SHOPS[shop].pool : DIFFICULTIES[difficulty].pool
 }
 
-const SHOP_CRATE_SLOTS = [
-  [1, 1], [2, 1], [3, 1], [4, 1], [5, 1], [6, 1], [12, 1],
-  [2, 7], [4, 7], [5, 7], [10, 7]
-]
-const DRINK_CRATE_SLOTS = [[1, 3], [1, 4], [1, 5], [1, 6], [1, 7]]
-
-function buildStations(difficulty, pool, shop = false) {
+// Free play uses the difficulty-based layout. Restaurants use their own fixed
+// plans so the stations learned in training stay put in solo and team service.
+function buildStations(difficulty, pool) {
   const recipes = pool.map(id => recipeFor(difficulty, id))
   const ingredients = new Set(recipes.flatMap(recipe => recipe.ingredients))
   const needsCrusher = ingredients.delete('crushedIce')
   if (needsCrusher) ingredients.add('ice')
-  const needsOven = ingredients.delete('roastedChicken')
-  if (needsOven) ingredients.add('chicken')
   const methods = new Set(recipes.map(recipe => recipe.station))
   const stations = STATIONS.filter(station => {
     if (station.kind === 'crusher') return needsCrusher
-    if (station.kind === 'crate') return !shop && ingredients.has(station.id)
+    if (station.kind === 'crate') return ingredients.has(station.id)
     if (station.kind === 'fryer') return ingredients.has('bilis')
     return !Object.hasOwn(METHODS, station.kind) || methods.has(station.kind)
   })
-  if (shop) {
-    if (needsOven) stations.push({ id: 'oven', kind: 'oven', x: 10, y: 1 })
-    const drinkIngredients = new Set(recipes.filter(recipe => recipe.vessel === 'cup').flatMap(recipe => recipe.ingredients))
-    const foodIngredients = [...ingredients].filter(id => !drinkIngredients.has(id))
-    // Keep the corner next to the bin accessible with a full dessert menu.
-    const foodSlots = [...SHOP_CRATE_SLOTS, ...DRINK_CRATE_SLOTS.slice(drinkIngredients.size)]
-    for (const [ids, slots] of [[drinkIngredients, DRINK_CRATE_SLOTS], [foodIngredients, foodSlots]]) {
-      for (const [index, id] of [...ids].entries()) {
-        const [x, y] = id === 'ice' && needsCrusher ? [3, 4] : slots[index]
-        stations.push({ id, kind: 'crate', x, y })
-      }
-    }
-    if (drinkIngredients.size) {
-      stations.push({ id: 'cups', kind: 'cups', x: 13, y: 2 }, { id: 'cupReturn', kind: 'cupReturn', x: 13, y: 5 })
-    }
-    stations.push({ id: 'counterF', kind: 'counter', x: 9, y: 7 })
-    const lowerCounter = { potA: 6, potB: 7, counterE: 8 }
-    return stations.map(station => Object.hasOwn(lowerCounter, station.id) ? { ...station, x: lowerCounter[station.id], y: 7 } : station)
-  }
   return stations
+}
+
+const fixtures = {
+  ...Object.fromEntries(STATIONS.map(({ id, kind }) => [id, kind])),
+  oven: 'oven', cups: 'cups', cupReturn: 'cupReturn', counterF: 'counter'
+}
+
+function restaurantLayout(shop) {
+  return floorPlans[shop].flatMap((row, y) => {
+    const cells = row.split(/\s+/)
+    if (cells.length !== WIDTH - 2) throw new Error('Invalid floor plan row in ' + shop)
+    return cells.flatMap((id, x) => {
+      if (id === '.') return []
+      const kind = Object.hasOwn(INGREDIENTS, id) ? 'crate' : fixtures[id]
+      if (!kind) throw new Error('Unknown station in ' + shop + ': ' + id)
+      return [{ id, kind, x: x + 1, y: y + 1 }]
+    })
+  })
 }
 
 const stationLayouts = Object.fromEntries(Object.entries(DIFFICULTIES).map(([level, rules]) => [level, buildStations(level, rules.pool)]))
 const trainingLayouts = Object.fromEntries(TRAINING_RECIPES.map(id => [id, buildStations('Hard', [id])]))
-const shopLayouts = Object.fromEntries(Object.entries(SHOPS).map(([id, shop]) => [id, buildStations('Hard', shop.pool, true)]))
+const shopLayouts = Object.fromEntries(Object.keys(SHOPS).map(id => [id, restaurantLayout(id)]))
 
 export function stationsFor(difficulty, training, shop) {
   if (shop) return shopLayouts[shop]

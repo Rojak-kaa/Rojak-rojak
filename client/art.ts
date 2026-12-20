@@ -16,7 +16,7 @@ const interiors: Record<string, { wall: number; accent: number; tiles: number[] 
   hawker: { wall: 0x1d3153, accent: 0xd85a35, tiles: [0xffedd6, 0xf3ddc4] }
 }
 
-export function floor(g: Phaser.GameObjects.Graphics, shop?: string | null) {
+export function floor(g: Phaser.GameObjects.Graphics, guests: Station, shop?: string | null) {
   const { wall, accent, tiles } = interiors[shop ?? 'hawker'] ?? interiors.hawker
   g.fillStyle(wall).fillRoundedRect(0, 0, WORLD_WIDTH, WORLD_HEIGHT, 22)
   g.fillStyle(0xdabd94).fillRect(TILE, TILE, WORLD_WIDTH - TILE*2, WORLD_HEIGHT - TILE*2)
@@ -35,11 +35,17 @@ export function floor(g: Phaser.GameObjects.Graphics, shop?: string | null) {
     }
   }
   // The front of house has a timber floor and a woven rug.
-  g.fillStyle(0xce9462).fillRect(10*TILE, 4*TILE, 3*TILE, 3*TILE)
-  for (let i = 1; i < 9; i++) g.lineStyle(1, 0xb47c52).lineBetween(560, 224+i*18.66, 728, 224+i*18.66)
-  g.fillStyle(0x287569).fillRoundedRect(570, 238, 148, 140, 16)
-  g.lineStyle(2, 0xffce70).strokeRoundedRect(577, 245, 134, 126, 12)
-  for (const x of [591,697]) for (const y of [259,357]) {
+  const left = (guests.x - 1) * TILE
+  const top = (guests.y - 1) * TILE
+  const size = 3 * TILE
+  g.fillStyle(0xce9462).fillRect(left, top, size, size)
+  for (let i = 1; i < 9; i++) {
+    const y = top + i * size / 9
+    g.lineStyle(1, 0xb47c52).lineBetween(left, y, left + size, y)
+  }
+  g.fillStyle(0x287569).fillRoundedRect(left + 10, top + 14, size - 20, size - 28, 16)
+  g.lineStyle(2, 0xffce70).strokeRoundedRect(left + 17, top + 21, size - 34, size - 42, 12)
+  for (const x of [left + 31, left + size - 31]) for (const y of [top + 35, top + size - 35]) {
     g.fillStyle(0xffce70).fillTriangle(x-6,y,x,y-7,x+6,y).fillTriangle(x-6,y,x,y+7,x+6,y)
   }
   // A scalloped canopy, with lanterns, brass trim or cafe tiles on the side walls.

@@ -123,9 +123,10 @@ class KitchenScene extends Phaser.Scene {
       bread.refresh()
     }
     const room = this.current().room
-    floor(this.add.graphics(), room?.shop)
+    const layout = stationsFor(room?.difficulty ?? 'Hard', room?.training, room?.shop)
+    floor(this.add.graphics(), layout.find(station => station.kind === 'guests')!, room?.shop)
     this.layer = this.add.graphics()
-    for (const station of stationsFor(room?.difficulty ?? 'Hard', room?.training, room?.shop)) {
+    for (const station of layout) {
       const caption = station.kind === 'crate' ? INGREDIENTS[station.id].label : names[station.kind]
       if (station.kind === 'crate' && !drawnIngredients.has(station.id)) this.add.text((station.x + 0.5) * TILE, station.y * TILE + 25, ingredientIcon(station.id), {
         fontFamily: 'Segoe UI Emoji, Apple Color Emoji, sans-serif', fontSize: '21px'
