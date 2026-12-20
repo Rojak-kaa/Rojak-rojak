@@ -43,14 +43,16 @@ export function SignIn({ language, onSignIn }: { language: Language; onSignIn: (
       setError((failure as Error).message)
     } finally { setPending(false) }
   }
-  return <form className="account-form" onSubmit={submit}>
+  return <form className="account-form sign-in-form" onSubmit={submit}>
+    <div className="welcome-line" lang="ms"><span aria-hidden="true">🌺</span> Selamat datang!</div>
+    <h1 id="player-page-title">{t(register ? 'Create account' : 'Sign in')}</h1>
     {register && <label>{t('Chef nickname')}<input required name="name" maxLength={20} autoComplete="nickname" /></label>}
     <label>{t('Username')}<input required name="username" minLength={3} maxLength={24} pattern={/^[A-Za-z0-9_\-]{3,24}$/.source} autoComplete="username" /></label>
     <label>{t('Password')}<input required type="password" name="password" minLength={8} maxLength={128} autoComplete={register ? 'new-password' : 'current-password'} /></label>
     {error && <p className="error" role="alert">{t(error)}</p>}
     <div className="account-actions">
       <button className="button primary" disabled={pending}>{t(register ? 'Create account' : 'Sign in')}</button>
-      <button type="button" className="back" disabled={pending} onClick={() => { setRegister(!register); setError('') }}>{t(register ? 'Already have an account?' : 'New player?')}</button>
+      <button type="button" className="button secondary" disabled={pending} onClick={() => { setRegister(!register); setError('') }}>{t(register ? 'Already have an account?' : 'Create account')}</button>
     </div>
   </form>
 }

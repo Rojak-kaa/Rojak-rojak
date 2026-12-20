@@ -63,7 +63,7 @@ function Dialog({ title, close, children }: { title: string; close: () => void; 
   const ref = useRef<HTMLDialogElement>(null)
   useEffect(() => { ref.current?.showModal() }, [])
   return <dialog ref={ref} onCancel={close} className="dialog">
-    <div className="flex items-center justify-between gap-4"><h2>{title}</h2><button className="icon-btn" aria-label="Close settings" onClick={close}>×</button></div>
+    <div className="flex items-center justify-between gap-4"><h2>{title}</h2><button className="icon-btn" aria-label={t('Close')} onClick={close}>×</button></div>
     {children}
   </dialog>
 }
@@ -419,17 +419,18 @@ export default function App() {
 
   if (checkingAccount || !profile || !profile.outfitConfigured || profileOpen) {
     const onboarding = Boolean(profile && !profile.outfitConfigured)
-    return <main className="player-page">
-      <div className="player-page-art" style={{ backgroundImage: `url("${kitchenCrew}")` }} aria-hidden="true" />
+    return <main className={'player-page' + (profile ? ' wardrobe-page' : ' login-page')}>
+      <div className="player-page-art" style={{ backgroundImage: `url("${kitchenCrew}")` }}>
+        <div className="stall-sign">Rojak-rojak</div>
+      </div>
       <section className="player-page-panel" aria-labelledby="player-page-title">
         <div className="player-page-content">
           {profileOpen && profile?.outfitConfigured && <button className="back profile-back" onClick={() => setProfileOpen(false)}>{t('Back to main page')}</button>}
-          <div className="player-brand"><span className="brand-icon" aria-hidden="true">♨</span> Rojak-rojak</div>
-          <h1 id="player-page-title">{t(onboarding ? 'Design your chef' : profile ? 'Your profile' : 'Sign in')}</h1>
+          {profile && <h1 id="player-page-title">{t(onboarding ? 'Design your chef' : 'Your profile')}</h1>}
           {checkingAccount ? <p role="status">{t('Connecting…')}</p> : profile ? (
             <Wardrobe key={profile.id} profile={profile} onSave={updateProfile} onSignOut={signOut} onboarding={onboarding} />
           ) : <>
-            <LanguagePicker value={language} change={selectLanguage} />
+            <div className="language-choice"><LanguagePicker value={language} change={selectLanguage} /></div>
             <SignIn language={language} onSignIn={updateProfile} />
           </>}
         </div>
@@ -602,7 +603,7 @@ export default function App() {
       }} />
     </Dialog>}
     {shopMenu && !room && <Dialog title={SHOPS[shopMenu].name} close={() => setShopMenu(undefined)}>
-      <div className="account-actions">
+      <div className="shop-actions">
         <button className="button primary" disabled={pending} onClick={() => startSolo(undefined, shopMenu)}>{t('Play Solo')}</button>
         <button className="button secondary" disabled={pending} onClick={() => openLobby(shopMenu)}>{t('Play Team')}</button>
         <button className="button secondary" disabled={pending} onClick={() => startSolo(SHOPS[shopMenu].tutorial, shopMenu)}>{t('Training')}</button>
