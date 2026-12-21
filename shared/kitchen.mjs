@@ -136,7 +136,8 @@ export function stationsFor(difficulty, training, shop) {
 }
 
 export function isSpill(item) {
-  return item?.kind === 'raw' && item.name === 'water'
+  return (item?.kind === 'raw' && (item.name === 'water' || item.name === 'ice')) ||
+    (item?.kind === 'crushed' && item.name === 'crushedIce')
 }
 
 export function nearestSpill(player, floorItems) {

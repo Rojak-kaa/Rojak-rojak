@@ -634,14 +634,16 @@ test('the mop beside every sink can be carried, used repeatedly and put away', (
     assert.equal(chef.item.kind, 'mop')
     assert.match(interact(room, chef, true, 1600), /puddle/)
     Object.assign(chef, {x: 4.5, y: 2.5})
-    for (const now of [1800, 3200]) {
-      room.game.floorItems[2 * WIDTH + 5] = {x: 5, y: 2, item: {kind: 'raw', name: 'water'}}
+    const spills = [{kind: 'raw', name: 'water'}, {kind: 'raw', name: 'ice'}, {kind: 'crushed', name: 'crushedIce'}]
+    for (const [index, item] of spills.entries()) {
+      const now = 1800 + index * 1400
+      room.game.floorItems[2 * WIDTH + 5] = {x: 5, y: 2, item}
       assert.equal(interact(room, chef, true, now), '')
       tickMatch(room, now + 1200, .05)
       assert.deepEqual(room.game.floorItems, {})
       assert.equal(chef.item.kind, 'mop')
     }
-    assert.equal(interact(room, chef, false, 4600), '')
+    assert.equal(interact(room, chef, false, 6000), '')
     assert.equal(chef.item, null)
     assert.deepEqual(room.game.floorItems, {})
   }
