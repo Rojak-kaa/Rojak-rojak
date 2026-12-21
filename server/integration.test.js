@@ -6,6 +6,9 @@ import { join } from 'node:path'
 import { after, test } from 'node:test'
 import { io as connect } from 'socket.io-client'
 import { createKitchenServer } from './index.js'
+import { createAccounts } from './accounts.js'
+import { gradeFor } from '../shared/kitchen.mjs'
+import express from 'express'
 import { AYU_OUTFIT, BASE_OUTFIT, CHEFS, ECO_OUTFIT, KAVITHA_OUTFIT, LI_WEN_OUTFIT } from '../shared/profile.mjs'
 import { interact, startMatch, tickMatch } from './kitchen.js'
 import { FINISH, DIFFICULTIES, HEIGHT, INGREDIENTS, METHODS, recipeFor, serviceStars, SHOPS, SPAWNS, stationsFor, TRAINING_RECIPES, WIDTH } from '../shared/kitchen.mjs'
@@ -159,6 +162,80 @@ async function register(address, username) {
   assert.equal(response.status, 200)
   return response.headers.get('set-cookie').split(';')[0]
 }
+
+test('team earnings, purchases, room edits and grades survive logout and login', async () => {
+  const accounts = createAccounts(':memory:')
+  const app = express()
+  app.use('/api/account', accounts.router)
+  const server = app.listen(0, '127.0.0.1')
+  await once(server, 'listening')
+  try {
+    const address = 'http://127.0.0.1:' + server.address().port
+    const cookie = await register(address, 'decorator')
+    const friend = await register(address, 'helper')
+    const request = (path, data, method = 'POST') => fetch(address + '/api/account/' + path, {
+      method, headers: { cookie, 'Content-Type': 'application/json' }, body: JSON.stringify(data)
+    })
+    const chef = { accountId: accounts.identify({ cookie }).id }
+    const helper = { accountId: accounts.identify({ cookie: friend }).id }
+    const room = { players: new Map([[1, chef], [2, helper], [3, chef]]), phase: 'results', game: { score: 10 }, training: 'rojak' }
+    accounts.serve(room, chef)
+    accounts.completeRound(room)
+    assert.equal(accounts.identify({ cookie }).coins, 0)
+    assert.equal((await request('buy', { item: 'palm' })).status, 409)
+    room.training = null
+    for (let i = 0; i < 10; i++) accounts.serve(room, chef)
+    accounts.completeRound(room)
+    assert.equal(accounts.identify({ cookie: friend }).coins, 100)
+    assert.equal(accounts.identify({ cookie }).coins, 100)
+    assert.equal((await request('buy', { item: 'pan', level: 0, price: 0 })).status, 200)
+    assert.equal((await request('buy', { item: 'pan', level: 0 })).status, 409)
+    assert.equal((await request('buy', { item: 'palm' })).status, 200)
+    assert.equal((await request('buy', { item: 'palm' })).status, 409)
+    const home = { wall: 2, positions: { palm: { x: 441, y: 600 } }, strokes: [{color: 5, points: [{ x: 78, y: 30 }]}] }
+    const data = { ...accounts.identify({cookie}), home, coins: 500, totalScore: 200, gear: {pan: 3} }
+    assert.equal((await request('me', {...data, home: {...home, positions: {radio: home.positions.palm}}}, 'PATCH')).status, 400)
+    assert.equal((await request('me', data, 'PATCH')).status, 200)
+    await request('logout', {})
+    const profile = await (await request('login', { username: 'decorator', password: 'testing-123' })).json()
+    assert.equal(profile.coins, 40)
+    assert.equal(profile.rounds, 1)
+    assert.equal(profile.totalScore, 10)
+    assert.equal(profile.gear.pan, 1)
+    assert.deepEqual(profile.home, home)
+    assert.deepEqual(profile.owned, ['palm'])
+  } finally {
+    server.close()
+    accounts.close()
+  }
+})
+
+test('grades increase pressure in every restaurant and upgraded tools cut work time', () => {
+  for (const shop of Object.keys(SHOPS)) {
+    let previous = Infinity
+    for (const score of [0, 10, 30]) {
+      const room = { shop, difficulty: gradeFor(score).difficulty, players: new Map([[1, {color: 0, socketId: 'chef'}]]) }
+      startMatch(room, 0)
+      assert.ok(room.game.nextOrder < previous)
+      previous = room.game.nextOrder
+    }
+  }
+  for (const kind of ['board', 'pot']) {
+    const times = [0, 1, 2, 3].map(level => {
+      const chef = {color: 0, socketId: 'chef', gear: {knife: level, pan: level}}
+      const room = { shop: 'kopitiam', difficulty: 'Easy', players: new Map([[1, chef]]) }
+      startMatch(room, 0)
+      const station = room.stations.find(s => s.kind === kind)
+      Object.assign(chef, { x: station.x + .5, y: station.y + .5 })
+      const state = room.game.stations[station.id]
+      Object.assign(state, {status: kind === 'board' ? 'raw' : 'loaded', ingredients: ['egg','water']})
+      assert.equal(interact(room, chef, true, 1000), '')
+      return state.until - 1000
+    })
+    assert.equal(times[3], Math.round(times[0] * .7))
+    assert.ok(times.every((v,i) => v > 0 && (!i || v < times[i-1])))
+  }
+})
 
 test('sign-in, language and outfit survive a server restart', async () => {
   const directory = mkdtempSync(join(tmpdir(), 'rojak-accounts-'))

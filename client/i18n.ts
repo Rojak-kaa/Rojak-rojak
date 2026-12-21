@@ -6,6 +6,44 @@ export function setLanguage(value: Language) {
 }
 
 const entries = `
+Career|Kerjaya|生涯|தொழில்
+Wardrobe|Almari|衣柜|அலமாரி
+Makeup desk|Meja solek|梳妆台|ஒப்பனை மேசை
+Apprentice|Perantis|学徒|பயிற்சியாளர்
+Chef|Cef|厨师|சமையலர்
+Master Chef|Cef Utama|大厨|தலைமைச் சமையலர்
+My kampung home|Rumah kampung saya|我的甘榜小屋|என் கிராம வீடு
+Round score|Markah pusingan|本局得分|சுற்று மதிப்பெண்
+points|mata|分|புள்ளிகள்
+Coins|Syiling|金币|நாணயங்கள்
+Order|Pesanan|订单|ஆர்டர்
+No training rewards|Latihan tanpa ganjaran|训练无奖励|பயிற்சியில் பரிசு இல்லை
+Decorate|Hias|布置|அலங்காரம்
+Upgrades|Naik taraf|升级|மேம்பாடுகள்
+Move furniture|Alih perabot|移动家具|பொருட்களை நகர்த்து
+Paint mural|Lukis mural|绘制壁画|சுவர் ஓவியம்
+Wall colour|Warna dinding|墙壁颜色|சுவர் நிறம்
+Brush colour|Warna berus|画笔颜色|தூரிகை நிறம்
+Drag furniture in the room.|Seret perabot dalam bilik.|拖动家具来布置房间。|அறையில் பொருட்களை இழுக்கவும்.
+Reset layout|Susun semula|重置布局|அமைப்பை மீட்டமை
+Draw on the wall|Lukis pada dinding|在墙上画画|சுவரில் வரையுங்கள்
+Undo|Buat asal|撤销|செயல்தவிர்
+Owned|Dimiliki|已拥有|வாங்கியது
+Buy|Beli|购买|வாங்கு
+Chef knife|Pisau cef|厨刀|சமையல் கத்தி
+Cookware|Alat memasak|炊具|சமையல் பாத்திரங்கள்
+Areca palm|Pokok pinang|槟榔树|பாக்கு மரம்
+Batik stool|Bangku batik|蜡染凳|பாத்திக் முக்காலி
+Silk lantern|Tanglung sutera|丝绸灯笼|பட்டு விளக்கு
+Vintage radio|Radio klasik|复古收音机|பழைய வானொலி
+Chopping time|Masa memotong|切菜时间|நறுக்கும் நேரம்
+Cooking time|Masa memasak|烹饪时间|சமையல் நேரம்
+Upgrade|Naik taraf|升级|மேம்படுத்து
+Max level|Tahap maksimum|最高等级|உச்ச நிலை
+Rounds|Pusingan|局数|சுற்றுகள்
+Highest grade|Gred tertinggi|最高等级|உயர்ந்த நிலை
+Higher grades bring faster orders and shorter timers.|Gred lebih tinggi membawa pesanan lebih kerap dan masa lebih singkat.|等级越高，订单来得越快，限时越短。|நிலை உயரும்போது ஆர்டர்கள் வேகமாக வரும், நேரம் குறையும்.
+Team difficulty follows the host.|Tahap pasukan mengikut hos.|组队难度由房主等级决定。|குழுவின் சிரமம் அறைத் தலைவரின் நிலையைப் பொறுத்தது.
 Menu|Menu|菜单|உணவுப் பட்டியல்
 Roti dough|Doh roti|面团|ரொட்டி மாவு
 ROTI DOUGH|DOH ROTI|面团|ரொட்டி மாவு

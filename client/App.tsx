@@ -2,7 +2,7 @@ import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import type { FormEvent, ReactNode } from 'react'
 import { io } from 'socket.io-client'
 import { dishArt } from './dishArt'
-import { FINISH, COLORS, DIFFICULTIES, INGREDIENTS, METHODS, menuFor, nearestStation, recipeFor, RECIPES, serviceStars, SHOPS, stationsFor, WIDTH } from '../shared/kitchen.mjs'
+import { FINISH, gradeFor, COLORS, DIFFICULTIES, INGREDIENTS, METHODS, menuFor, nearestStation, recipeFor, RECIPES, serviceStars, SHOPS, stationsFor, WIDTH } from '../shared/kitchen.mjs'
 import type { Difficulty, Player, Room } from './model'
 import type { Profile } from './model'
 import { LANGUAGES } from '../shared/profile.mjs'
@@ -15,7 +15,8 @@ import TouchControls from './TouchControls'
 import { trainingGuide } from './trainingGuide'
 import { isRoti, RecipeHelp, rotiGuide } from './RecipeHelp'
 import type { Direction } from './TouchControls'
-import kitchenCrew from './assets/kitchen-crew.webp'
+import { coinsPerDish } from '../shared/home.mjs'
+import './home.css'
 import foodTown from './assets/town-dusk.png'
 import portraitTown from './assets/town-portrait.png'
 
@@ -118,7 +119,7 @@ function ServiceScore({ score, served, missed }: { score: number; served: number
   }, [score])
 
   return <div className="result-tally">
-    <div className="result-score" aria-label={t('Total score') + ' ' + score}><span>{t('Total score')}</span><strong aria-hidden="true">{shown}</strong></div>
+    <div className="result-score" aria-label={t('Round score') + ' ' + score}><span>{t('Round score')}</span><strong aria-hidden="true">{shown}</strong></div>
     <p className="score-breakdown">{served} {t('Orders served')} − {missed} {t('Orders missed')}</p>
     <div className="result-stars" role="img" aria-label={stars + ' / 6 ' + t('Stars')}>
       {Array.from({ length: 6 }, (_, index) => <span aria-hidden="true" className={index < stars ? 'star-filled' : ''} key={index}>{index < stars ? '★' : '☆'}</span>)}
@@ -157,7 +158,7 @@ function ServiceBriefing({ online, chef, room, onReady, onLeave, error }: {
       <section className="service-intro">
         <div className="shop-picture" aria-hidden="true" />
         <div className="service-chat">
-          <span className="eyebrow">{t(room.training ? 'UNTIMED PRACTICE' : 'PRE-GAME GUIDE')}</span>
+          <span className="eyebrow">{room.training ? t('UNTIMED PRACTICE') : t('PRE-GAME GUIDE') + ' · ' + t(room.difficulty)}</span>
           <h1>{room.shop ? SHOPS[room.shop].name : t('Before service')}</h1>
           <p><span aria-hidden="true">🧕🏽</span> {t('Could I have one')} {RECIPES[menu[0]].name}?</p>
           <p className="chef-reply">{t('Coming right up!')} <span aria-hidden="true">👩‍🍳</span></p>
@@ -359,6 +360,16 @@ export default function App() {
     if (phase) window.scrollTo(0, 0)
   }, [phase])
 
+  useEffect(() => {
+    if (phase !== 'results' && phase !== undefined) return
+    if (!profile?.id) return
+    let active = true
+    void accountRequest<Profile>('me').then(value => {
+      if (active && value) setProfile(current => current?.id === value.id ? value : current)
+    }).catch(() => setError('Could not refresh your score.'))
+    return () => { active = false }
+  }, [phase])
+
   const served = room?.game?.served ?? 0
   useEffect(() => {
     if (served > lastScore.current) ping(soundRef.current, [620, 840, 1040])
@@ -453,7 +464,7 @@ export default function App() {
 
   function openProfile() {
     setProfileOpen(true)
-    void accountRequest<Profile>('me').then(value => { if (value) setProfile(value) }).catch(() => {})
+    void accountRequest<Profile>('me').then(value => { if (value) setProfile(current => current?.id === value.id ? value : current) }).catch(() => {})
   }
 
   async function signOut() {
@@ -467,14 +478,11 @@ export default function App() {
   if (checkingAccount || !profile || !profile.outfitConfigured || profileOpen) {
     const onboarding = Boolean(profile && !profile.outfitConfigured)
     return <main className={'player-page' + (profile ? ' wardrobe-page' : ' login-page')}>
-      {profile && <div className="player-page-art" style={{ backgroundImage: `url("${kitchenCrew}")` }}>
-        <div className="stall-sign">Rojak-rojak</div>
-      </div>}
       <section className="player-page-panel" aria-labelledby="player-page-title">
         {!profile && <div className="night-market-title">Rojak-rojak</div>}
         <div className="player-page-content">
           {profileOpen && profile?.outfitConfigured && <button className="back profile-back" onClick={() => setProfileOpen(false)}>{t('Back to main page')}</button>}
-          {profile && <h1 id="player-page-title">{t(onboarding ? 'Design your chef' : 'Your profile')}</h1>}
+          {profile && <h1 id="player-page-title">{t(onboarding ? 'Design your chef' : 'My kampung home')}</h1>}
           {checkingAccount ? <p role="status">{t('Connecting…')}</p> : profile ? (
             <Wardrobe key={profile.id} profile={profile} onSave={updateProfile} onSignOut={signOut} onboarding={onboarding} />
           ) : <>
@@ -486,6 +494,7 @@ export default function App() {
     </main>
   }
 
+  const grade = gradeFor(profile.totalScore)
   return <div className="site" data-shop={room?.shop ?? shopMenu ?? undefined}>
     {phase !== 'playing' && <header className={onLanding ? 'topbar landing-topbar' : 'topbar'}>
       <div className="shell nav">
@@ -493,7 +502,9 @@ export default function App() {
           <span className="brand-icon">♨</span><span>Rojak-rojak</span>
         </button>
         <div className="nav-actions">
-          {!room && <button className="button secondary compact" onClick={openProfile}>{t('Profile & outfit')}</button>}
+          {!room && <button className="career-badge" onClick={openProfile} title={t('Your profile')}>
+            <span aria-hidden="true">🏆</span><span>{t(grade.name)}<small>{t('Total score')} · {profile.totalScore}　🪙 {profile.coins}</small></span>
+          </button>}
           <button className="icon-btn" aria-label={sound ? 'Mute sound' : 'Unmute sound'} aria-pressed={sound} onClick={toggleSound}>
             <svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinejoin="round" strokeLinecap="round">
               <path fill="currentColor" d="M3 9h4l5-5v16l-5-5H3Z"/><path d={sound ? 'M16 8q4 4 0 8M19 5q6 7 0 14' : 'M16 9l6 6m0-6-6 6'}/>
@@ -566,6 +577,7 @@ export default function App() {
             <button className="button secondary compact" onClick={() => void share(false)}>{copied === 'code' ? t('Copied!') : t('Copy code')}</button>
             <button className="button secondary compact" onClick={() => void share(true)}>{copied === 'link' ? t('Copied!') : t('Copy invite link')}</button>
           </div>
+          {room.shop && <p>{t('Difficulty')} · {t(room.difficulty)} — {t('Team difficulty follows the host.')}</p>}
           {!room.shop && <><label htmlFor="difficulty">{t("Difficulty")}</label>
           <select id="difficulty" disabled={!host || !online} value={room.difficulty} onChange={event => lobby('difficulty', event.target.value)}>
             {Object.keys(DIFFICULTIES).map(level => <option key={level} value={level}>{t(level)}</option>)}
@@ -590,7 +602,7 @@ export default function App() {
           <div className="shop-service-name">{room.shop ? SHOPS[room.shop].name : 'Rojak-rojak'}</div>
           {room.training ? <span className="practice-mode">{t("Untimed practice")}</span> : <div className={'round-clock' + (roundLeft <= 20000 ? ' clock-urgent' : '')}>
             <strong role="timer" aria-label={t('Round left')}>◷ {formatTime(roundLeft)}</strong>
-            <span>{t('Score')} <b>{room.game.score}</b></span>
+            <span>{t('Score')} <b>{room.game.score}</b> · 🪙 +{room.game.served * coinsPerDish}</span>
             <progress value={roundLeft} max={room.game.duration} aria-label="Round time remaining" />
           </div>}
           <h1 id="order-rail-title">{t(room.training ? 'Training order' : 'Customer orders')}</h1>
@@ -648,6 +660,7 @@ export default function App() {
         <h1>{t(room.training ? 'Training complete!' : 'Service complete!')}</h1>
         {room.training ? <p>{'You served ' + RECIPES[room.training].name + '.'}</p> :
           <ServiceScore score={room.game.score} served={room.game.served} missed={room.game.missed} />}
+        {!room.training && <p>{t('Total score')} <strong>{profile.totalScore}</strong> · 🪙 +{room.game.served * coinsPerDish} · {t(grade.name)} · {t(grade.difficulty)}</p>}
         <div className="result-stats">
           <div><strong>{room.game.served}</strong><span>{t("Served")}</span></div>
           <div><strong>{room.game.missed}</strong><span>{t("Expired")}</span></div>
@@ -676,6 +689,7 @@ export default function App() {
     </Dialog>}
     {shopMenu && !room && <Dialog title={SHOPS[shopMenu].name} close={() => setShopMenu(undefined)}>
       <div className="shop-picture" aria-hidden="true" />
+      <div className="career-line">{t(grade.name)} · {t(grade.difficulty)}<small>{t('Team difficulty follows the host.')}</small></div>
       <div className="shop-actions">
         <button className="button primary" disabled={pending} onClick={() => startSolo(undefined, shopMenu)}>{t('Play Solo')}</button>
         <button className="button secondary" disabled={pending} onClick={() => openLobby(shopMenu)}>{t('Play Team')}</button>

@@ -63,6 +63,15 @@ export const FINISH = {
   blackCoffee: 'Strain', whiteCoffee: 'Strain'
 }
 export const TRAINING_RECIPES = ['rojak', 'nasiLemak', 'laksa', 'aisKacang']
+export const grades = [
+  { name: 'Apprentice', min: 0, difficulty: 'Easy', pace: 1 },
+  { name: 'Chef', min: 10, difficulty: 'Normal', pace: .85 },
+  { name: 'Master Chef', min: 30, difficulty: 'Hard', pace: .7 }
+]
+export function gradeFor(score) {
+  return grades.findLast(grade => score >= grade.min) ?? grades[0]
+}
+
 const service = { duration: 210000, orderLife: 78000, interval: 23000, cook: 4200, burn: 23000, plates: 6 }
 export const DIFFICULTIES = {
   Easy: { ...service, category: 'Rice & dessert', pool: ['nasiLemak', 'aisKacang'] },

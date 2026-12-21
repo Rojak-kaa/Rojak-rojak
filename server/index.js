@@ -3,7 +3,7 @@ import { createServer } from 'node:http'
 import { randomBytes, randomInt, randomUUID } from 'node:crypto'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { Server } from 'socket.io'
-import { COLORS, DIFFICULTIES, SHOPS, TRAINING_RECIPES } from '../shared/kitchen.mjs'
+import { COLORS, gradeFor, DIFFICULTIES, SHOPS, TRAINING_RECIPES } from '../shared/kitchen.mjs'
 import { interact, returnDishware, startMatch, tickMatch } from './kitchen.js'
 import { createAccounts } from './accounts.js'
 
@@ -36,6 +36,10 @@ export function createKitchenServer({ database = process.env.ROJAK_DB ?? './data
   const publish = room => io.to(room.code).emit('room', snapshot(room))
 
   function openBriefing(room) {
+    if (room.shop && !room.training && room.host) {
+      const host = room.players.get(room.host)
+      room.difficulty = gradeFor(host.totalScore).difficulty
+    }
     room.phase = 'briefing'
     room.game = null
     for (const player of room.players.values()) player.ready = false
@@ -51,6 +55,7 @@ export function createKitchenServer({ database = process.env.ROJAK_DB ?? './data
     if (room.players.get(room.host)?.socketId) return
     const players = [...room.players.values()]
     room.host = players.find(player => player.socketId)?.id ?? players[0]?.id ?? null
+    if (room.shop && room.host && room.phase === 'lobby') room.difficulty = gradeFor(room.players.get(room.host).totalScore).difficulty
   }
 
   function remove(room, player) {
@@ -98,7 +103,7 @@ export function createKitchenServer({ database = process.env.ROJAK_DB ?? './data
       if (data.create === true || solo) {
         let code
         do { code = Array.from({ length: 6 }, () => ALPHABET[randomInt(ALPHABET.length)]).join('') } while (rooms.has(code))
-        room = { code, phase: 'lobby', players: new Map(), host: null, difficulty: training ? 'Hard' : 'Easy', solo, training, shop, game: null }
+        room = { code, phase: 'lobby', players: new Map(), host: null, difficulty: training ? 'Hard' : shop ? gradeFor(account.totalScore).difficulty : 'Easy', solo, training, shop, game: null }
         rooms.set(code, room)
       } else {
         const code = typeof data.code === 'string' ? data.code.trim().toUpperCase() : ''
@@ -109,7 +114,7 @@ export function createKitchenServer({ database = process.env.ROJAK_DB ?? './data
       }
       const taken = new Set([...room.players.values()].map(player => player.color))
       const player = {
-        id: randomUUID(), token: randomBytes(24).toString('base64url'), name, ready: false, accountId: account.id, outfit: account.outfit,
+        id: randomUUID(), token: randomBytes(24).toString('base64url'), name, ready: false, accountId: account.id, totalScore: account.totalScore, gear: account.gear, outfit: account.outfit,
         color: COLORS.findIndex((_color, index) => !taken.has(index))
       }
       room.players.set(player.id, player)
@@ -136,6 +141,7 @@ export function createKitchenServer({ database = process.env.ROJAK_DB ?? './data
           openBriefing(room)
         } else {
           room.phase = 'lobby'
+          if (room.shop) room.difficulty = gradeFor(player.totalScore).difficulty
           room.game = null
           for (const chef of room.players.values()) chef.ready = false
         }
@@ -160,6 +166,7 @@ export function createKitchenServer({ database = process.env.ROJAK_DB ?? './data
           player.color = data.value
           break
         case 'difficulty':
+          if (room.shop) return respond(ack, { error: 'Shop difficulty follows the host grade.' })
           if (player.id !== room.host || !Object.hasOwn(DIFFICULTIES, data.value)) return respond(ack, { error: 'Only the host can choose the difficulty.' })
           room.difficulty = data.value
           break
@@ -189,7 +196,7 @@ export function createKitchenServer({ database = process.env.ROJAK_DB ?? './data
       if (room?.phase !== 'playing' || !['use', 'work'].includes(action)) return
       const servedBefore = player.served
       const notice = interact(room, player, action === 'work', Date.now())
-      if (player.served > servedBefore) accounts.serve(player.accountId)
+      if (player.served > servedBefore) accounts.serve(room, player)
       if (notice) socket.emit('notice', notice)
       else publish(room)
     })
@@ -225,6 +232,11 @@ export function createKitchenServer({ database = process.env.ROJAK_DB ?? './data
       }
       if (room.players.size && room.phase === 'playing') {
         tickMatch(room, now, delta)
+        if (room.phase === 'results' && !room.training) {
+          accounts.completeRound(room)
+          for (const player of room.players.values()) player.totalScore += room.game.score
+          // Rematches use the updated grade. Keep the completed round's difficulty in results.
+        }
         publish(room)
       }
     }

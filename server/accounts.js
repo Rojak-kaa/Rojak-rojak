@@ -3,6 +3,7 @@ import { mkdirSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import { promisify } from 'node:util'
+import { coinsPerDish, furniture, upgrades, validHome, newHome } from '../shared/home.mjs'
 import express from 'express'
 import { ACCESSORIES, AYU_OUTFIT, CHEFS, DEFAULT_OUTFIT, EXPRESSIONS, GARMENTS, HAIRSTYLES, HAND_SIGNS, LANGUAGES, lockSignatureOutfit, PALETTE, SKIN_TONES } from '../shared/profile.mjs'
 
@@ -29,11 +30,28 @@ export function createAccounts(path) {
   if (!db.prepare('PRAGMA table_info(users)').all().some(column => column.name === 'outfit_configured')) {
     db.exec('ALTER TABLE users ADD COLUMN outfit_configured INTEGER NOT NULL DEFAULT 0')
   }
+  // Earlier profiles only tracked served dishes. Credit those exactly once.
+  if (!db.prepare('PRAGMA table_info(users)').all().some(column => column.name === 'total_score')) {
+    db.exec(`BEGIN;
+      ALTER TABLE users ADD COLUMN total_score INTEGER NOT NULL DEFAULT 0;
+      ALTER TABLE users ADD COLUMN rounds INTEGER NOT NULL DEFAULT 0;
+      UPDATE users SET total_score = served;
+      COMMIT;`)
+  }
+  if (!db.prepare('PRAGMA table_info(users)').all().some(column => column.name === 'coins')) {
+    db.exec(`BEGIN;
+      ALTER TABLE users ADD COLUMN coins INTEGER NOT NULL DEFAULT 0;
+      ALTER TABLE users ADD COLUMN gear TEXT NOT NULL DEFAULT '{"knife":0,"pan":0}';
+      ALTER TABLE users ADD COLUMN owned TEXT NOT NULL DEFAULT '[]';
+      ALTER TABLE users ADD COLUMN home TEXT;
+      COMMIT;`)
+  }
   const userByName = db.prepare('SELECT * FROM users WHERE username = ?')
   const userById = db.prepare('SELECT * FROM users WHERE id = ?')
   const sessionUser = db.prepare('SELECT users.* FROM sessions JOIN users ON users.id = sessions.user_id WHERE sessions.token = ? AND sessions.expires > ?')
-  const publicProfile = ({ id, username, name, language, outfit, served, outfit_configured }) => ({
-    id, username, name, language, outfit: lockSignatureOutfit({ ...DEFAULT_OUTFIT, ...JSON.parse(outfit) }), served, outfitConfigured: Boolean(outfit_configured)
+  const publicProfile = ({ id, username, name, language, outfit, served, total_score, rounds, outfit_configured, coins, gear, owned, home }) => ({
+    coins, gear: JSON.parse(gear), owned: JSON.parse(owned), home: home ? JSON.parse(home) : newHome,
+    id, username, name, language, totalScore: total_score, rounds, outfit: lockSignatureOutfit({ ...DEFAULT_OUTFIT, ...JSON.parse(outfit) }), served, outfitConfigured: Boolean(outfit_configured)
   })
   const tokenFrom = headers => /(?:^|;\s*)rojak_account=([A-Za-z0-9_-]{43})(?:;|$)/.exec(headers.cookie ?? '')?.[1]
   function identify(headers) {
@@ -52,6 +70,24 @@ export function createAccounts(path) {
   const router = express.Router()
   const attempts = new Map()
   const windowMs = 10 * 60 * 1000
+  router.post('/buy', express.json({ limit: '1kb' }), (req, res) => {
+    const user = identify(req.headers)
+    if (!user) return res.status(401).json({ error: 'Sign in to continue.' })
+    const { item, level } = req.body ?? {}
+    let price
+    if (typeof item === 'string' && Object.hasOwn(upgrades, item) && level === user.gear[item]) {
+      price = upgrades[item].prices[level]
+      user.gear[item]++
+    } else if (typeof item === 'string' && Object.hasOwn(furniture, item) && !user.owned.includes(item)) {
+      price = furniture[item].price
+      user.owned.push(item)
+    }
+    if (!price || price > user.coins) return res.status(409).json({ error: 'Purchase unavailable.' })
+    db.prepare('UPDATE users SET coins = coins - ?, gear = ?, owned = ? WHERE id = ?')
+      .run(price, JSON.stringify(user.gear), JSON.stringify(user.owned), user.id)
+    res.json(publicProfile(userById.get(user.id)))
+  })
+  router.patch('/me', express.json({ limit: '256kb' }))
   router.use(express.json({ limit: '4kb' }))
   router.post('/:action(register|login)', async (req, res, next) => {
     try {
@@ -101,7 +137,14 @@ export function createAccounts(path) {
       return res.status(400).json({ error: 'Check your profile details.' })
     }
     const cleanOutfit = lockSignatureOutfit({ chef: outfit.chef, garment: outfit.garment, accessory: outfit.accessory, fabric: outfit.fabric, trim: outfit.trim, expression, handSign, hairStyle, skinTone })
-    db.prepare('UPDATE users SET name = ?, language = ?, outfit = ?, outfit_configured = 1 WHERE id = ?').run(name.trim(), language, JSON.stringify(cleanOutfit), user.id)
+    const home = req.body.home ?? user.home
+    if (!validHome(home, user.owned)) return res.status(400).json({ error: 'Invalid room design.' })
+    const { wall, positions, strokes } = home
+    const point = ({ x, y }) => ({ x, y })
+    const design = { wall, positions: Object.fromEntries(Object.entries(positions).map(([id, p]) => [id, point(p)])),
+      strokes: strokes.map(({ color, points }) => ({ color, points: points.map(point) })) }
+    db.prepare('UPDATE users SET name = ?, language = ?, outfit = ?, home = ?, outfit_configured = 1 WHERE id = ?')
+      .run(name.trim(), language, JSON.stringify(cleanOutfit), JSON.stringify(design), user.id)
     res.json(publicProfile(userById.get(user.id)))
   })
   router.post('/logout', (req, res) => {
@@ -109,5 +152,18 @@ export function createAccounts(path) {
     if (token) db.prepare('DELETE FROM sessions WHERE token = ?').run(digest(token))
     res.clearCookie(COOKIE, cookieOptions).json({ ok: true })
   })
-  return { router, identify, serve: id => db.prepare('UPDATE users SET served = served + 1 WHERE id = ?').run(id), close: () => db.close() }
+  const award = db.prepare('UPDATE users SET total_score = total_score + ?, rounds = rounds + 1 WHERE id = ?')
+  function completeRound(room) {
+    if (room.training || room.phase !== 'results') return
+    const ids = new Set(Array.from(room.players.values(), player => player.accountId))
+    for (const id of ids) award.run(room.game.score, id)
+  }
+  const pay = db.prepare('UPDATE users SET coins = coins + ? WHERE id = ?')
+  function serve(room, chef) {
+    db.prepare('UPDATE users SET served = served + 1 WHERE id = ?').run(chef.accountId)
+    if (room.training) return
+    const crew = new Set(Array.from(room.players.values(), player => player.accountId))
+    for (const id of crew) pay.run(coinsPerDish, id)
+  }
+  return { router, identify, completeRound, serve, close: () => db.close() }
 }

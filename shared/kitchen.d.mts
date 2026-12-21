@@ -1,3 +1,6 @@
+export type Grade = { name: string; min: number; difficulty: 'Easy' | 'Normal' | 'Hard'; pace: number }
+export const grades: Grade[]
+export function gradeFor(score: number): Grade
 export const WIDTH: number
 export const HEIGHT: number
 export const COLORS: string[]

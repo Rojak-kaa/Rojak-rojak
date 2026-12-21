@@ -2,6 +2,9 @@ import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { ACCESSORIES, BASE_OUTFIT, canChangeSkinTone, CHEFS, ECO_OUTFIT, EXPRESSIONS, FIXED_OUTFITS, GARMENTS, HAIRSTYLES, HAND_SIGNS, hasFixedFabric, LANGUAGES, PALETTE, SKIN_TONES } from '../shared/profile.mjs'
 import type { Language, Outfit } from '../shared/profile.mjs'
+import { RoomScene } from './RoomScene'
+import { furniture, upgrades, paints, coinsPerDish } from '../shared/home.mjs'
+import { grades, gradeFor } from '../shared/kitchen.mjs'
 import type { Profile } from './model'
 import { t } from './i18n'
 import { ecoPortrait, ECO_HEIGHT, ECO_WIDTH, tintEcoPortrait, usesEcoPortrait } from './ecoPortrait'
@@ -94,9 +97,34 @@ function ChefPreview({ outfit }: { outfit: Outfit }) {
 
 export function Wardrobe({ profile, onSave, onSignOut, onboarding }: { profile: Profile; onSave: (profile: Profile) => void; onSignOut: () => Promise<void>; onboarding: boolean }) {
   const [draft, setDraft] = useState(profile)
+  useEffect(() => {
+    setDraft(previous => ({ ...previous, coins: profile.coins, gear: profile.gear, owned: profile.owned }))
+  }, [profile])
   const [pending, setPending] = useState(false)
   const [error, setError] = useState('')
   const [saved, setSaved] = useState(false)
+  const [area, setArea] = useState(onboarding ? 'Wardrobe' : 'Career')
+  const [brush, setBrush] = useState<number | null>(null)
+  const [purchase, setPurchase] = useState('')
+  function changeHome(home: Profile['home']) {
+    setDraft(previous => ({ ...previous, home }))
+    setSaved(false)
+  }
+  async function buy(item: string) {
+    setPending(true)
+    setError('')
+    setPurchase('')
+    try {
+      const result = await accountRequest<Profile>('buy', 'POST', { item, level: draft.gear[item] })
+      setDraft(previous => ({ ...previous, coins: result.coins, gear: result.gear, owned: result.owned }))
+      setPurchase(t((upgrades[item] ?? furniture[item]).name))
+      onSave(result)
+    } catch (failure) {
+      setError((failure as Error).message)
+    } finally { setPending(false) }
+  }
+  const grade = gradeFor(profile.totalScore)
+  const next = grades[grades.indexOf(grade) + 1]
   const fixedClothing = FIXED_OUTFITS[draft.outfit.chef]
   const eco = draft.outfit.chef === ECO_OUTFIT.chef
   function outfit(part: keyof Outfit, value: string | number | null) {
@@ -111,7 +139,9 @@ export function Wardrobe({ profile, onSave, onSignOut, onboarding }: { profile: 
   }
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    if (!draft.name.trim()) { setArea('Career'); setError('Enter a chef nickname.'); return }
     setPending(true)
+    setPurchase('')
     setError('')
     try {
       const updated = await accountRequest<Profile>('me', 'PATCH', draft)
@@ -123,31 +153,90 @@ export function Wardrobe({ profile, onSave, onSignOut, onboarding }: { profile: 
     } finally { setPending(false) }
   }
   return <form className="account-form" onSubmit={submit}>
-    <div className="profile-summary">
-      <div><strong>{profile.name}</strong><p>@{profile.username}</p></div>
-      {!onboarding && <p>{t('Dishes served')} <strong>{profile.served}</strong></p>}
-    </div>
+    <RoomScene home={draft.home} owned={draft.owned} area={area} brush={brush} change={changeHome} open={setArea}>
+      <ChefPreview outfit={draft.outfit} />
+    </RoomScene>
+    <div className="wallet"><span>🪙 {draft.coins} {t('Coins')}</span><small>+{coinsPerDish} / {t('Order')} · {t('No training rewards')}</small></div>
+    <nav className="room-tabs">
+      {['Career', 'Wardrobe', 'Makeup desk', 'Decorate', 'Upgrades'].map(place => <button type="button" key={place} aria-pressed={area === place} onClick={() => setArea(place)}>{t(place)}</button>)}
+    </nav>
+    {area === 'Decorate' && <>
+      <div className="room-tools">
+        <button type="button" aria-pressed={brush === null} onClick={() => setBrush(null)}>{t('Move furniture')}</button>
+        <button type="button" aria-pressed={brush !== null} onClick={() => setBrush(5)}>{t('Paint mural')}</button>
+      </div>
+      <fieldset className="palette"><legend>{t(brush === null ? 'Wall colour' : 'Brush colour')}</legend>
+        {paints.map((color,i) => <button type="button" className="swatch" key={color} style={{background:color}}
+          aria-label={color} aria-pressed={(brush ?? draft.home.wall) === i}
+          onClick={() => brush === null ? changeHome({...draft.home, wall:i}) : setBrush(i)} />)}
+      </fieldset>
+      <div className="room-hint">
+        {brush === null ? <><span>{t('Drag furniture in the room.')}</span>
+          <button type="button" onClick={() => changeHome({...draft.home, positions:{}})}>{t('Reset layout')}</button></> :
+          <><span>{t('Draw on the wall')} · {draft.home.strokes.length}/60</span>
+          <button type="button" disabled={!draft.home.strokes.length} onClick={() => changeHome({...draft.home, strokes:draft.home.strokes.slice(0,-1)})}>{t('Undo')}</button></>}
+      </div>
+      <div className="market">
+        {Object.entries(furniture).filter(([,entry]) => entry.price).map(([id,entry]) =>
+          <button type="button" key={id} disabled={pending || draft.owned.includes(id) || draft.coins < entry.price} onClick={() => {setBrush(null); void buy(id)}}>
+            <span>{{palm:'🌿',seat:'🪑',lantern:'🏮',radio:'📻'}[id]} {t(entry.name)}</span>
+            <b>{draft.owned.includes(id) ? t('Owned') : t('Buy') + ' · 🪙 ' + entry.price}</b>
+          </button>)}
+      </div>
+    </>}
+    {area === 'Upgrades' && <div className="market">
+      {Object.entries(upgrades).map(([id,entry]) => {
+        const level = draft.gear[id]
+        const price = entry.prices[level]
+        return <button key={id} type="button" disabled={pending || !price || draft.coins < price} onClick={() => void buy(id)}>
+          <span>{id === 'knife' ? '🔪' : '🍳'} {t(entry.name)} · {level}/3</span>
+          <small>{t(id === 'knife' ? 'Chopping time' : 'Cooking time')} −{level*10}% {price && '→ −' + (level+1)*10 + '%'}</small>
+          <b>{price ? t('Upgrade') + ' · 🪙 ' + price : t('Max level')}</b>
+        </button>
+      })}
+    </div>}
+    {purchase && <p role="status">✓ {purchase} · {t('Owned')}</p>}
+    {area === 'Career' && <>
+      <section className="chef-record">
+        <small>@{profile.username}</small>
+        <h2>{t(grade.name)} · {t(grade.difficulty)}</h2>
+        <div className="record-grid">
+          <span><b>{profile.totalScore}</b>{t('Total score')}</span>
+          <span><b>{profile.rounds}</b>{t('Rounds')}</span>
+          <span><b>{profile.served}</b>{t('Dishes served')}</span>
+        </div>
+        <progress aria-label={t('Total score')} value={next ? profile.totalScore - grade.min : 1} max={next ? next.min - grade.min : 1} />
+        <p>{next ? (next.min - profile.totalScore) + ' ' + t('points') + ' → ' + t(next.name) + ' · ' + t(next.difficulty) : t('Highest grade')}</p>
+        <small>{t('Higher grades bring faster orders and shorter timers.')}</small>
+      </section>
     <label>{t('Chef nickname')}<input required maxLength={20} value={draft.name} onChange={event => { setDraft({ ...draft, name: event.target.value }); setSaved(false) }} /></label>
     <LanguagePicker value={draft.language} change={language => { setDraft({ ...draft, language }); setSaved(false) }} />
+    </>}
+    {area === 'Wardrobe' && <>
     <label>{t('Chef character')}<select value={draft.outfit.chef} onChange={event => outfit('chef', event.target.value)}>
       {Object.entries(CHEFS).map(([id, chef]) => <option key={id} value={id}>
         {chef.culture && id !== ECO_OUTFIT.chef ? chef.name + ' · ' + t(chef.culture) : t(chef.name)}
       </option>)}
     </select></label>
-    <div className="outfit-heading"><strong>{t('Clothing')}</strong><ChefPreview outfit={draft.outfit} /></div>
     {fixedClothing ? <p>{t(GARMENTS[fixedClothing.garment])} · {t(HAIRSTYLES[fixedClothing.hairStyle])}</p> :
-    <select aria-label={t('Clothing')} value={draft.outfit.garment} onChange={event => outfit('garment', event.target.value)}>
+    <label>{t('Clothing')}<select aria-label={t('Clothing')} value={draft.outfit.garment} onChange={event => outfit('garment', event.target.value)}>
       <option value="none">{t(GARMENTS.none)}</option>
       {clothingGroups.map(([culture, ...garments]) => <optgroup key={culture} label={t(culture)}>
         {garments.map(id => <option key={id} value={id}>{t(GARMENTS[id])}</option>)}
       </optgroup>)}
-    </select>}
-    {!fixedClothing && <label>{t('Hairstyle')}<select value={draft.outfit.hairStyle} onChange={event => outfit('hairStyle', event.target.value)}>
-      {Object.entries(HAIRSTYLES).map(([id, label]) => <option key={id} value={id}>{t(label)}</option>)}
     </select></label>}
     <label>{t('Headwear')}<select value={draft.outfit.accessory} onChange={event => outfit('accessory', event.target.value)}>
       {Object.entries(ACCESSORIES).map(([id, label]) => <option key={id} value={id}>{t(label)}</option>)}
     </select></label>
+    {!hasFixedFabric(draft.outfit.chef) && ([['fabric', 'Fabric colour'], ['trim', 'Trim colour']] as const).filter(([part]) => !fixedClothing || part === 'fabric').map(([part, label]) =>
+      <fieldset className="palette" key={part}><legend>{t(label)}</legend>{PALETTE.map((color, index) =>
+        <button type="button" className="swatch" style={{ background: color }} aria-label={t(label) + ' ' + (index + 1)}
+          aria-pressed={draft.outfit[part] === index} onClick={() => outfit(part, index)} key={color} />)}</fieldset>)}
+    </>}
+    {area === 'Makeup desk' && <>
+    {!fixedClothing && <label>{t('Hairstyle')}<select value={draft.outfit.hairStyle} onChange={event => outfit('hairStyle', event.target.value)}>
+      {Object.entries(HAIRSTYLES).map(([id, label]) => <option key={id} value={id}>{t(label)}</option>)}
+    </select></label>}
     <label>{t('Facial expression')}<select value={draft.outfit.expression} onChange={event => outfit('expression', event.target.value)}>
       {Object.entries(EXPRESSIONS).filter(([id]) => !eco || id !== 'none').map(([id, label]) => <option key={id} value={id}>{t(label)}</option>)}
     </select></label>
@@ -161,10 +250,7 @@ export function Wardrobe({ profile, onSave, onSignOut, onboarding }: { profile: 
         style={{ background: color }} aria-label={t('Skin colour') + ' ' + (index + 1)}
         aria-pressed={draft.outfit.skinTone === index} onClick={() => outfit('skinTone', index)} />)}
     </fieldset>}
-    {!hasFixedFabric(draft.outfit.chef) && ([['fabric', 'Fabric colour'], ['trim', 'Trim colour']] as const).filter(([part]) => !fixedClothing || part === 'fabric').map(([part, label]) =>
-      <fieldset className="palette" key={part}><legend>{t(label)}</legend>{PALETTE.map((color, index) =>
-        <button type="button" className="swatch" style={{ background: color }} aria-label={t(label) + ' ' + (index + 1)}
-          aria-pressed={draft.outfit[part] === index} onClick={() => outfit(part, index)} key={color} />)}</fieldset>)}
+    </>}
     {error && <p className="error" role="alert">{t(error)}</p>}
     {saved && <p role="status">{t('Profile saved')}</p>}
     <div className="account-actions">

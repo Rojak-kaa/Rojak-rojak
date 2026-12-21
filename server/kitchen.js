@@ -1,4 +1,4 @@
-import { FINISH, DIFFICULTIES, HEIGHT, INGREDIENTS, METHODS, menuFor, nearestStation, recipeFor, RECIPES, SPAWNS, stationsFor, WIDTH } from '../shared/kitchen.mjs'
+import { FINISH, grades, DIFFICULTIES, HEIGHT, INGREDIENTS, METHODS, menuFor, nearestStation, recipeFor, RECIPES, SPAWNS, stationsFor, WIDTH } from '../shared/kitchen.mjs'
 
 const CHOP_TIME = 1500
 const WASH_TIME = 2200
@@ -23,7 +23,7 @@ function crewSize(room) {
 }
 
 function arrivalDelay(room) {
-  return [0, 41000, 26000, 18000, 13500][crewSize(room)]
+  return [0, 41000, 26000, 18000, 13500][crewSize(room)] * room.matchRules.pace
 }
 
 export function startMatch(room, now) {
@@ -35,7 +35,8 @@ export function startMatch(room, now) {
     orderLife: difficulty.orderLife + 40000,
     burn: difficulty.burn + 10000
   } : difficulty
-  room.matchRules = { ...rules, pool: menuFor(room.difficulty, room.training, room.shop) }
+  const pace = room.shop && !room.training ? grades.find(g => g.difficulty === room.difficulty).pace : 1
+  room.matchRules = { ...rules, pace, orderLife: Math.round(rules.orderLife * pace), pool: menuFor(room.difficulty, room.training, room.shop) }
   room.stations = stationsFor(room.difficulty, room.training, room.shop)
   room.blocked = new Set(room.stations.map(({ x, y }) => y * WIDTH + x))
   room.recipes = room.matchRules.pool.map(id => [id, recipeFor(room.difficulty, id)])
@@ -45,7 +46,7 @@ export function startMatch(room, now) {
     Object.assign(player, { x, y, item: null, dx: 0, dy: 0, inputAt: 0, actionAt: 0, facing: 1, served: 0 })
   }
   room.game = {
-    solo, duration: rules.duration, orderLife: rules.orderLife, endsAt: now + rules.duration, lastArrival: now, nextOrder: now + arrivalDelay(room), sequence: 0,
+    solo, duration: rules.duration, orderLife: room.matchRules.orderLife, endsAt: now + rules.duration, lastArrival: now, nextOrder: now + arrivalDelay(room), sequence: 0,
     score: 0, served: 0, missed: 0, streak: 0, bestStreak: 0, clean: rules.plates, dirty: 0,
     cleanCups: room.stations.some(station => station.kind === 'cups') ? rules.plates : 0, dirtyCups: 0,
     orders: [], floorItems: {}, stations: Object.fromEntries(room.stations.map(({ id }) => [id, { item: null, ingredients: [], status: 'empty', until: 0 }]))
@@ -160,6 +161,7 @@ export function interact(room, player, start, now) {
   const game = room.game
   if (!room.training && now >= game.endsAt) return 'Time is up.'
   if (!beginAction(player, now)) return ''
+  const speed = tool => 1 - (player.gear?.[tool] ?? 0) * .1
   const station = nearestStation(player.x, player.y, room.stations)
   const floorKey = Math.floor(player.y) * WIDTH + Math.floor(player.x)
   if (!start && (!station || (!player.item && game.floorItems[floorKey]))) {
@@ -209,7 +211,7 @@ export function interact(room, player, start, now) {
     case 'board':
       if (start) {
         if (state.status !== 'raw') return 'Place a fresh ingredient first.'
-        Object.assign(state, { status: 'chopping', until: now + CHOP_TIME })
+        Object.assign(state, { status: 'chopping', until: now + Math.round(CHOP_TIME * speed('knife')) })
         return ''
       }
       if (state.status === 'chopping') return 'Chopping…'
@@ -231,7 +233,7 @@ export function interact(room, player, start, now) {
       }
       if (state.status === 'frying') return 'Frying ikan bilis…'
       if (start && state.status === 'raw') {
-        Object.assign(state, { status: 'frying', until: now + FRY_TIME })
+        Object.assign(state, { status: 'frying', until: now + Math.round(FRY_TIME * speed('pan')) })
         return ''
       }
       if (!start && !item && state.item) {
@@ -252,7 +254,7 @@ export function interact(room, player, start, now) {
       }
       if (state.status === 'roasting') return 'Roasting chicken…'
       if (start && state.status === 'raw') {
-        Object.assign(state, { status: 'roasting', until: now + ROAST_TIME })
+        Object.assign(state, { status: 'roasting', until: now + Math.round(ROAST_TIME * speed('pan')) })
         return ''
       }
       if (!start && !item && state.item) {
@@ -283,14 +285,14 @@ export function interact(room, player, start, now) {
           if (state.hits < 3) return ''
         }
         if (['blackCoffee', 'whiteCoffee'].includes(state.recipe) && item?.kind !== 'cup') return 'Bring a clean cup to strain the coffee.'
-        Object.assign(state, { status: 'cooking', until: now + Math.ceil(room.matchRules.cook * method.scale / 2) })
+        Object.assign(state, { status: 'cooking', until: now + Math.ceil(speed('pan') * method.scale * room.matchRules.cook / 2) })
         return ''
       }
       if (start && state.status === 'loaded') {
         const complete = recipes.find(([, recipe]) => recipe.ingredients.length === state.ingredients.length && recipe.ingredients.every(name => state.ingredients.includes(name)))
         if (!complete) return 'Add the remaining ingredients from the order ticket.'
         const pause = FINISH[complete[0]]
-        Object.assign(state, { recipe: complete[0], status: pause ? 'firstSide' : 'cooking', until: now + Math.round(room.matchRules.cook * method.scale / (pause ? 2 : 1)) })
+        Object.assign(state, { recipe: complete[0], status: pause ? 'firstSide' : 'cooking', until: now + Math.round(speed('pan') * method.scale * room.matchRules.cook / (pause ? 2 : 1)) })
         return ''
       }
       if (!start && state.status === 'cooked' && item?.kind === (RECIPES[state.recipe].vessel ?? 'plate')) {
