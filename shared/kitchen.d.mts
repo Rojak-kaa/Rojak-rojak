@@ -21,5 +21,7 @@ export function stationsFor(difficulty: keyof typeof DIFFICULTIES, training?: st
 export const DIFFICULTIES: Record<'Easy' | 'Normal' | 'Hard', {
   duration: number; orderLife: number; interval: number; cook: number; burn: number; plates: number; pool: string[]; category: string
 }>
+export function isSpill(item: {kind: string; name?: string}): boolean
+export function nearestSpill(player: {x: number; y: number}, floorItems: Record<number, {x: number; y: number; item: {kind: string; name?: string}}>): {x: number; y: number} | undefined
 export function nearestStation(x: number, y: number, stations?: Station[]): Station | undefined
 export function serviceStars(served: number, missed: number): number

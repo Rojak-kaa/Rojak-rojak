@@ -6,6 +6,8 @@ export type Item = { kind: 'crushed' | 'raw' | 'chopped' | 'fried' | 'roasted' |
 export type Player = {
   id: string; name: string; color: number; ready: boolean; connected: boolean
   outfit?: Outfit
+  dizzyUntil?: number
+  mop?: { x: number; y: number; until: number } | null
   x: number; y: number; facing: number; item: Item | null; served: number
 }
 export type StationState = {

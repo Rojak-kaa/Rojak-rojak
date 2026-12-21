@@ -135,6 +135,24 @@ export function stationsFor(difficulty, training, shop) {
   return training ? trainingLayouts[training] : stationLayouts[difficulty]
 }
 
+export function isSpill(item) {
+  return item?.kind === 'raw' && item.name === 'water'
+}
+
+export function nearestSpill(player, floorItems) {
+  let nearest
+  let distance = 1.4
+  for (const drop of Object.values(floorItems)) {
+    if (!isSpill(drop.item)) continue
+    const next = Math.hypot(drop.x + .5 - player.x, drop.y + .5 - player.y)
+    if (next < distance) {
+      nearest = drop
+      distance = next
+    }
+  }
+  return nearest
+}
+
 export function nearestStation(x, y, stations = STATIONS) {
   let nearest
   let distance = 1.05

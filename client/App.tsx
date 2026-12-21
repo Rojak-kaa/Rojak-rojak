@@ -2,7 +2,7 @@ import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import type { FormEvent, ReactNode } from 'react'
 import { io } from 'socket.io-client'
 import { dishArt } from './dishArt'
-import { FINISH, gradeFor, COLORS, DIFFICULTIES, INGREDIENTS, METHODS, menuFor, nearestStation, recipeFor, RECIPES, serviceStars, SHOPS, stationsFor, WIDTH } from '../shared/kitchen.mjs'
+import { FINISH, gradeFor, COLORS, DIFFICULTIES, INGREDIENTS, METHODS, menuFor, nearestSpill, nearestStation, recipeFor, RECIPES, serviceStars, SHOPS, stationsFor, WIDTH } from '../shared/kitchen.mjs'
 import type { Difficulty, Player, Room } from './model'
 import type { Profile } from './model'
 import { LANGUAGES } from '../shared/profile.mjs'
@@ -239,6 +239,9 @@ function controlHint(text: string, touch: boolean) {
 function guidance(room: Room, player?: Player) {
   if (!player) return 'Waiting for your chef…'
   const station = nearestStation(player.x, player.y, stationsFor(room.difficulty, room.training, room.shop))
+  if (player.dizzyUntil && player.dizzyUntil > room.now) return 'alamak · ' + Math.ceil((player.dizzyUntil - room.now)/1000) + 's'
+  if (player.mop) return 'Mopping…'
+  if (!player.item && room.game && nearestSpill(player, room.game.floorItems)) return 'Space · Mop water'
   const floorItem = room.game?.floorItems[Math.floor(player.y) * WIDTH + Math.floor(player.x)]
   if (!player.item && floorItem) return 'E · Pick up floor item'
   if (!station) return player.item ? 'E · Drop held item' : 'Walk up to a station to interact.'

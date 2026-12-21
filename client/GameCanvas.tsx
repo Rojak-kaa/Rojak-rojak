@@ -1,8 +1,9 @@
 import { useEffect, useRef } from 'react'
 import Phaser from 'phaser'
+import { drawPuddle, sit, dizzy, mop } from './floorEffects'
 import { paintLighting, type Period } from './kitchenLighting'
 import { dishArt } from './dishArt'
-import { FINISH, INGREDIENTS, nearestStation, SPAWNS, stationsFor } from '../shared/kitchen.mjs'
+import { FINISH, INGREDIENTS, isSpill, nearestStation, SPAWNS, stationsFor } from '../shared/kitchen.mjs'
 import { drawChef, drawnIngredients, drawItem, drawStation, floor, TILE, WORLD_HEIGHT, WORLD_WIDTH } from './art'
 import { t } from './i18n'
 import { dicedChicken, ingredientIcon } from './ingredientIcons'
@@ -35,6 +36,8 @@ const demo: Player[] = SPAWNS.map(([x, y], color) => ({
 
 class KitchenScene extends Phaser.Scene {
   constructor(private readonly current: () => Props, private readonly preview: boolean) { super('kitchen') }
+  private effects!: Phaser.Textures.CanvasTexture
+  private effectsImage!: Phaser.GameObjects.Image
   private lighting!: Phaser.Textures.CanvasTexture
   private period?: Period
 
@@ -141,6 +144,8 @@ class KitchenScene extends Phaser.Scene {
     this.lighting = this.textures.createCanvas('kitchen-light', WORLD_WIDTH, WORLD_HEIGHT)!
     this.updateLighting()
     this.add.image(0, 0, 'kitchen-light').setOrigin(0)
+    this.effects = this.textures.createCanvas('floor-effects', WORLD_WIDTH, WORLD_HEIGHT)!
+    this.effectsImage = this.add.image(0, 0, 'floor-effects').setOrigin(0).setDepth(6).setVisible(false)
     this.layer = this.add.graphics()
     for (const station of layout) {
       if (station.id === 'serveRight') continue
@@ -248,6 +253,10 @@ class KitchenScene extends Phaser.Scene {
       for (const { x, y, item } of Object.values(room.game.floorItems)) {
         const cx = (x + 0.5) * TILE
         const cy = (y + 0.6) * TILE
+        if (isSpill(item)) {
+          drawPuddle(this.layer, cx, cy)
+          continue
+        }
         this.layer.fillStyle(0x52394d, 0.26).fillEllipse(cx, cy + 4, 38, 23)
         drawItem(this.layer, cx, cy, item)
         this.food(cx, cy, item, 26)
@@ -262,6 +271,11 @@ class KitchenScene extends Phaser.Scene {
       this.removePortrait(id)
     }
     const ordered = [...players].sort((a, b) => a.y - b.y)
+    const now = room?.now ?? 0
+    const effects = this.effects.getContext()
+    const busy = players.some(p => p.mop || (p.dizzyUntil ?? 0) > now)
+    this.effectsImage.setVisible(busy)
+    if (busy) effects.clearRect(0, 0, WORLD_WIDTH, WORLD_HEIGHT)
     let localMoving = false
     for (const player of ordered) {
       const x = this.preview ? player.x + Math.sin(time / 1600 + player.color) * 0.7 : player.x
@@ -276,7 +290,10 @@ class KitchenScene extends Phaser.Scene {
       if (me === player.id) this.layer.lineStyle(2, 0xf16c3d).strokeEllipse(pos.x * TILE, pos.y * TILE + 14, 45, 17)
       const px = pos.x * TILE
       const py = pos.y * TILE
-      const bounce = moving ? Math.sin(time / 65) * 2 : 0
+      const remaining = (player.dizzyUntil ?? 0) - now
+      if (remaining > 0) dizzy(effects, px, py, time, Math.ceil(remaining / 1000))
+      if (player.mop) mop(effects, px, py, (player.mop.x + .5) * TILE, (player.mop.y + .6) * TILE, time)
+      const bounce = moving && remaining <= 0 ? Math.sin(time / 65) * 2 : 0
       const outfit = player.outfit
       const illustrated = outfit && usesEcoPortrait(outfit)
       let portrait = this.chefPortraits.get(player.id)
@@ -292,7 +309,8 @@ class KitchenScene extends Phaser.Scene {
         const increment = Math.min(delta, 55)
         portrait.stride += ((moving ? 1 : 0) - portrait.stride) * (1 - Math.exp(-increment / 65))
         portrait.phase += increment * 0.015 * portrait.stride
-        drawEcoWalk(portrait.texture.getContext(), portrait.tinted, portrait.phase, portrait.stride, garmentHem(outfit.garment))
+        if (remaining > 0) sit(portrait.texture.getContext(), portrait.tinted, 5000 - remaining)
+        else drawEcoWalk(portrait.texture.getContext(), portrait.tinted, portrait.phase, portrait.stride, garmentHem(outfit.garment))
         portrait.texture.refresh()
         this.layer.fillStyle(0x3b2637, 0.19).fillEllipse(px, py + 17, 38, 11)
         portrait.image.setPosition(px, py + 20 + bounce * 0.35).setFlipX(player.facing < 0).setAlpha(player.connected ? 1 : 0.38)
@@ -311,11 +329,12 @@ class KitchenScene extends Phaser.Scene {
         }).setOrigin(0.5).setDepth(2)
         this.labels.set(player.id, label)
       }
-      label.setPosition(pos.x * TILE, pos.y * TILE + 26).setAlpha(player.connected ? 1 : 0.5)
+      label.setPosition(px, py + (remaining > 0 ? 32 : 26)).setAlpha(player.connected ? 1 : 0.5)
     }
     for (let i = this.iconCount; i < this.icons.length; i++) this.icons[i].setVisible(false)
     for (let index = this.breadCount; index < this.breadSprites.length; index++) this.breadSprites[index].setVisible(false)
-    const prompt = this.current().trainingPrompt
+    if (busy) this.effects.refresh()
+    const prompt = local?.mop || (local?.dizzyUntil ?? 0) > now ? '' : this.current().trainingPrompt
     const chef = me && this.positions.get(me)
     if (prompt && chef && !localMoving) this.drawGuide(prompt, chef)
     else {

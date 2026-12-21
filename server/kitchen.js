@@ -1,10 +1,12 @@
-import { FINISH, grades, DIFFICULTIES, HEIGHT, INGREDIENTS, METHODS, menuFor, nearestStation, recipeFor, RECIPES, SPAWNS, stationsFor, WIDTH } from '../shared/kitchen.mjs'
+import { FINISH, grades, DIFFICULTIES, HEIGHT, INGREDIENTS, METHODS, menuFor, isSpill, nearestSpill, nearestStation, recipeFor, RECIPES, SPAWNS, stationsFor, WIDTH } from '../shared/kitchen.mjs'
 
 const CHOP_TIME = 1500
 const WASH_TIME = 2200
 const FRY_TIME = 2600
 const ROAST_TIME = 4600
 const SPEED = 3.75
+const RUN_UP = .4
+const DIZZY_MS = 5000
 const RADIUS = 0.22
 
 function walkable(x, y, blocked) {
@@ -43,7 +45,7 @@ export function startMatch(room, now) {
   room.phase = 'playing'
   for (const player of room.players.values()) {
     const [x, y] = SPAWNS[player.color]
-    Object.assign(player, { x, y, item: null, dx: 0, dy: 0, inputAt: 0, actionAt: 0, facing: 1, served: 0 })
+    Object.assign(player, { x, y, item: null, dx: 0, dy: 0, inputAt: 0, actionAt: 0, runTime: 0, dizzyUntil: 0, mop: null, droppedAt: null, facing: 1, served: 0 })
   }
   room.game = {
     solo, duration: rules.duration, orderLife: room.matchRules.orderLife, endsAt: now + rules.duration, lastArrival: now, nextOrder: now + arrivalDelay(room), sequence: 0,
@@ -124,14 +126,37 @@ export function tickMatch(room, now, delta) {
   }
   for (const state of Object.values(game.stations)) advanceStation(room, state, now)
   for (const player of room.players.values()) {
-    if (!player.socketId || now - player.inputAt > 350) continue
+    if (player.mop && now >= player.mop.until) {
+      const key = player.mop.y * WIDTH + player.mop.x
+      if (isSpill(game.floorItems[key]?.item)) delete game.floorItems[key]
+      player.mop = null
+    }
     const length = Math.hypot(player.dx, player.dy)
-    if (!length) continue
-    const dx = player.x + player.dx / length * SPEED * delta
-    const dy = player.y + player.dy / length * SPEED * delta
+    if (!length || !player.socketId || now - player.inputAt > 350 || player.dizzyUntil > now || player.mop) {
+      player.runTime = 0
+      continue
+    }
+    // A short tap walks safely. Sustained movement accelerates to running speed.
+    const step = SPEED * delta * (.65 + .35 * player.runTime / RUN_UP)
+    const fromX = player.x, fromY = player.y
+    const dx = fromX + player.dx / length * step
+    const dy = fromY + player.dy / length * step
     if (walkable(dx, player.y, room.blocked)) player.x = dx
     if (walkable(player.x, dy, room.blocked)) player.y = dy
     if (player.dx) player.facing = Math.sign(player.dx)
+    const travelled = Math.hypot(player.x - fromX, player.y - fromY)
+    player.runTime = travelled < step * .9 ? 0 : Math.min(RUN_UP, player.runTime + delta)
+    const key = Math.floor(player.y) * WIDTH + Math.floor(player.x)
+    if (key === player.droppedAt) continue
+    player.droppedAt = null
+    const drop = game.floorItems[key]
+    if (drop && player.runTime >= RUN_UP && travelled > 0) {
+      const distance = (x, y) => Math.hypot(x - drop.x - .5, y - drop.y - .5)
+      if (distance(fromX, fromY) > .45 && distance(player.x, player.y) <= .45) {
+        player.dizzyUntil = now + DIZZY_MS
+        player.runTime = 0
+      }
+    }
   }
 }
 
@@ -148,9 +173,11 @@ function dropOrPickUp(floorItems, player) {
   if (player.item) {
     if (floorItems[key]) return 'There’s already an item here. Move to a clear tile.'
     floorItems[key] = { x, y, item: player.item }
+    player.droppedAt = key
     player.item = null
   } else {
     if (!floorItems[key]) return 'Stand on a dropped item and press E to pick it up.'
+    if (isSpill(floorItems[key].item)) return 'Space · Mop water'
     player.item = floorItems[key].item
     delete floorItems[key]
   }
@@ -160,7 +187,16 @@ function dropOrPickUp(floorItems, player) {
 export function interact(room, player, start, now) {
   const game = room.game
   if (!room.training && now >= game.endsAt) return 'Time is up.'
-  if (!beginAction(player, now)) return ''
+  if (now < player.dizzyUntil || player.mop || !beginAction(player, now)) return ''
+  if (start && !player.item) {
+    const spill = nearestSpill(player, game.floorItems)
+    if (spill) {
+      if ([...room.players.values()].some(p => p.mop?.x === spill.x && p.mop.y === spill.y)) return 'Mopping…'
+      player.mop = { x: spill.x, y: spill.y, until: now + 1200 }
+      player.runTime = 0
+      return ''
+    }
+  }
   const speed = tool => 1 - (player.gear?.[tool] ?? 0) * .1
   const station = nearestStation(player.x, player.y, room.stations)
   const floorKey = Math.floor(player.y) * WIDTH + Math.floor(player.x)

@@ -6,6 +6,8 @@ export function setLanguage(value: Language) {
 }
 
 const entries = `
+Space · Mop water|Space · Mop air|Space · 拖干积水|Space · நீரைத் துடை
+Mopping…|Sedang mengemop…|正在拖地…|துடைக்கிறது…
 Career|Kerjaya|生涯|தொழில்
 Wardrobe|Almari|衣柜|அலமாரி
 Makeup desk|Meja solek|梳妆台|ஒப்பனை மேசை

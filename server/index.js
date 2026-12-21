@@ -27,8 +27,8 @@ export function createKitchenServer({ database = process.env.ROJAK_DB ?? './data
   function snapshot(room, now = Date.now()) {
     return {
       code: room.code, host: room.host, phase: room.phase, difficulty: room.difficulty, solo: room.solo, training: room.training, shop: room.shop, now,
-      players: [...room.players.values()].map(({ id, name, color, outfit, ready, socketId, x, y, facing, item, served }) =>
-        ({ id, name, color, outfit, ready, connected: Boolean(socketId), x, y, facing, item, served })),
+      players: [...room.players.values()].map(({ id, name, color, outfit, ready, socketId, x, y, facing, item, served, dizzyUntil, mop }) =>
+        ({ id, name, color, outfit, ready, connected: Boolean(socketId), x, y, facing, item, served, dizzyUntil, mop })),
       game: room.game
     }
   }

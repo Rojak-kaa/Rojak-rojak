@@ -585,6 +585,65 @@ test('quick two-ingredient orders expire sooner and closing counts missed orders
   assert.equal(room.phase, 'results')
 })
 
+test('only running into a dropped item causes a five second fall and blocks work and movement', () => {
+  const chef = { color: 0, socketId: 'runner' }
+  const room = { shop: 'chickenRice', difficulty: 'Easy', players: new Map([[1, chef]]) }
+  startMatch(room, 1000)
+  Object.assign(chef, { x: 8.5, y: 2.6, item: { kind: 'raw', name: 'chicken' } })
+  assert.equal(interact(room, chef, false, 1200), '')
+  function move(now) {
+    Object.assign(chef, { dx: 1, inputAt: now })
+    tickMatch(room, now, .05)
+  }
+  move(1250)
+  assert.equal(chef.dizzyUntil, 0)
+  chef.x = 7.9
+  move(1300)
+  move(1350)
+  assert.ok(chef.x > 8.05)
+  assert.equal(chef.dizzyUntil, 0)
+  chef.x = 5.5
+  let now = 1400
+  while (!chef.dizzyUntil && now < 3000) move(now += 50)
+  assert.equal(chef.dizzyUntil, now + 5000)
+  const fallen = chef.x
+  move(now + 4999)
+  assert.equal(chef.x, fallen)
+  interact(room, chef, false, now + 4999)
+  assert.equal(chef.item, null)
+  assert.equal(interact(room, chef, false, now + 5000), '')
+  assert.equal(chef.item.name, 'chicken')
+  move(now + 5050)
+  assert.ok(chef.x > fallen)
+})
+
+test('spilled water trips a runner and another chef can mop it from the next tile', () => {
+  const chef = { color: 0, socketId: 'one' }
+  const helper = { color: 1, socketId: 'two' }
+  const room = { difficulty: 'Easy', shop: 'chickenRice', players: new Map([[1, chef], [2, helper]]) }
+  startMatch(room, 1000)
+  Object.assign(helper, { x: 8.5, y: 2.6, item: {kind: 'raw', name: 'water'} })
+  assert.equal(interact(room, helper, false, 1200), '')
+  assert.match(interact(room, helper, false, 1400), /Mop/)
+  assert.equal(helper.item, null)
+  helper.x = 9.5
+  Object.assign(chef, {x: 5.5, y: 2.6, dx: 1, item: {kind:'cup'}})
+  for (let now = 1450; now <= 2600; now += 50) {
+    chef.inputAt = now
+    tickMatch(room, now, .05)
+  }
+  assert.ok(chef.dizzyUntil > 2600)
+  assert.equal(chef.item.kind, 'cup')
+  assert.equal(interact(room, helper, true, 2700), '')
+  assert.equal(helper.mop.until, 3900)
+  tickMatch(room, 3899, .05)
+  assert.equal(Object.keys(room.game.floorItems).length, 1)
+  tickMatch(room, 3900, .05)
+  assert.deepEqual(room.game.floorItems, {})
+  assert.equal(helper.mop, null)
+  assert.ok(chef.dizzyUntil > 3900)
+})
+
 test('the use action drops items on open floor and picks them up even near a station', () => {
   const first = { color: 0, socketId: 'first' }
   const second = { color: 1, socketId: 'second' }
