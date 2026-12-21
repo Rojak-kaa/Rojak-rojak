@@ -17,8 +17,40 @@ import { isRoti, RecipeHelp, rotiGuide } from './RecipeHelp'
 import type { Direction } from './TouchControls'
 import { coinsPerDish } from '../shared/home.mjs'
 import './home.css'
-import foodTown from './assets/town-dusk.png'
-import portraitTown from './assets/town-portrait.png'
+import { townTime } from '../shared/townTime.mjs'
+import day from './assets/town-day.png'
+import dayPortrait from './assets/town-day-portrait.png'
+import dusk from './assets/town-dusk.png'
+import duskPortrait from './assets/town-portrait.png'
+import night from './assets/town-night.png'
+import nightPortrait from './assets/town-night-portrait.png'
+
+const townArt = {
+  day: { landscape: day, portrait: dayPortrait, light: 'in sunshine' },
+  dusk: { landscape: dusk, portrait: duskPortrait, light: 'at sunset' },
+  night: { landscape: night, portrait: nightPortrait, light: 'under a full moon' }
+}
+
+function useTownTime() {
+  const [period, setPeriod] = useState(townTime)
+  useEffect(() => {
+    let timer: number
+    function refresh() {
+      clearTimeout(timer)
+      setPeriod(townTime())
+      timer = window.setTimeout(refresh, 60000 - Date.now() % 60000)
+    }
+    refresh()
+    document.addEventListener('visibilitychange', refresh)
+    window.addEventListener('pageshow', refresh)
+    return () => {
+      clearTimeout(timer)
+      document.removeEventListener('visibilitychange', refresh)
+      window.removeEventListener('pageshow', refresh)
+    }
+  }, [])
+  return period
+}
 
 const GameCanvas = lazy(() => import('./GameCanvas'))
 const socket = io({ autoConnect: false })
@@ -455,6 +487,8 @@ export default function App() {
   const roundLeft = room?.game ? Math.max(0, room.game.endsAt - room.now) : 0
 
   const onLanding = !room && page === 'home'
+  const period = useTownTime()
+  const scene = townArt[period]
 
   function act(action: 'use' | 'work') {
     if (!socket.connected || settings) return
@@ -477,7 +511,7 @@ export default function App() {
 
   if (checkingAccount || !profile || !profile.outfitConfigured || profileOpen) {
     const onboarding = Boolean(profile && !profile.outfitConfigured)
-    return <main className={'player-page' + (profile ? ' wardrobe-page' : ' login-page')}>
+    return <main data-period={period} className={'player-page' + (profile ? ' wardrobe-page' : ' login-page')}>
       <section className="player-page-panel" aria-labelledby="player-page-title">
         {!profile && <div className="night-market-title">Rojak-rojak</div>}
         <div className="player-page-content">
@@ -495,7 +529,7 @@ export default function App() {
   }
 
   const grade = gradeFor(profile.totalScore)
-  return <div className="site" data-shop={room?.shop ?? shopMenu ?? undefined}>
+  return <div className="site" data-period={period} data-shop={room?.shop ?? shopMenu ?? undefined}>
     {phase !== 'playing' && <header className={onLanding ? 'topbar landing-topbar' : 'topbar'}>
       <div className="shell nav">
         <button className="brand" onClick={() => { if (!room) { setPage('home'); window.scrollTo(0, 0) } }} aria-label="Rojak-rojak home">
@@ -524,8 +558,8 @@ export default function App() {
         <h1 id="landing-title" className="sr-only">Malaysian Food Town</h1>
         <div className="landing-scene">
           <picture>
-            <source media="(orientation: portrait)" srcSet={portraitTown} />
-            <img src={foodTown} alt="Four food shops around a kampung house at dusk in Kuala Lumpur." width="1672" height="941" fetchPriority="high" />
+            <source media="(orientation: portrait)" srcSet={scene.portrait} />
+            <img src={scene.landscape} alt={`Four food shops around a kampung house in Kuala Lumpur ${scene.light}.`} width="1672" height="941" fetchPriority="high" />
           </picture>
           {Object.entries(SHOPS).map(([id, shop]) => <button key={id} type="button" className={'town-building town-building-' + id}
             aria-label={t(shop.name)} disabled={pending}

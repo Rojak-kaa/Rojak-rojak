@@ -101,8 +101,10 @@ form .button { margin-top: 9px; }
 .site[data-shop="chickenRice"] { --stall: #923023; --trim: #ffcf78; --front: 4% 9%; }
 .site[data-shop="hawker"] { --stall: #293f73; --trim: #ffa65d; --front: 1% 94%; }
 .site[data-shop="kopitiam"] { --stall: #604032; --trim: #94d6c6; --front: 99% 94%; }
+.site[data-period="day"] { --town: url('./assets/town-day.png'); }
+.site[data-period="night"] { --town: url('./assets/town-night.png'); }
 .shop-picture {
-  background: url('./assets/town-dusk.png') var(--front) / 300% auto no-repeat;
+  background: var(--town, url('./assets/town-dusk.png')) var(--front) / 300% auto no-repeat;
   aspect-ratio: 1.48;
 }
 .dialog:has(.shop-actions) .shop-picture { margin-top: 16px; border-radius: 14px; aspect-ratio: 2.35; }
@@ -200,6 +202,7 @@ form .button { margin-top: 9px; }
 
 .landing-topbar { position: absolute; inset: 0 0 auto; z-index: 3; border: 0; background: linear-gradient(#081a37a3, transparent); pointer-events: none; }
 .landing-topbar button { pointer-events: auto; }
+.site[data-period] .landing-topbar { background: linear-gradient(90deg, #081a373d, transparent 36% 62%, #081a373d); }
 .landing-topbar .nav { width: 95%; min-height: clamp(54px, 8dvh, 88px); }
 .landing-topbar .brand-icon { display: none; }
 .landing-topbar .nav-actions button {
@@ -208,6 +211,10 @@ form .button { margin-top: 9px; }
 }
 .landing-topbar .nav-actions button:hover { background: #ffda85; }
 .landing-topbar .compact { min-height: 41px; padding: 6px 16px; }
+@media (orientation: portrait) {
+  .landing-topbar .nav-actions { margin-left: auto; }
+  .site .landing-topbar .brand { position: absolute; bottom: auto; top: 93dvh; left: 50%; transform: translateX(-50%) rotate(-3deg); white-space: nowrap; font-size: min(6vw, 4dvh); }
+}
 .landing-hero { height: 100dvh; overflow: hidden; background: #142744; }
 .landing-scene { position: relative; height: 100%; }
 .landing-scene img { display: block; width: 100%; height: 100%; }

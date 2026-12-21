@@ -8,10 +8,19 @@ import { io as connect } from 'socket.io-client'
 import { createKitchenServer } from './index.js'
 import { createAccounts } from './accounts.js'
 import { gradeFor } from '../shared/kitchen.mjs'
+import { townTime } from '../shared/townTime.mjs'
+
 import express from 'express'
 import { AYU_OUTFIT, BASE_OUTFIT, CHEFS, ECO_OUTFIT, KAVITHA_OUTFIT, LI_WEN_OUTFIT } from '../shared/profile.mjs'
 import { interact, startMatch, tickMatch } from './kitchen.js'
 import { FINISH, DIFFICULTIES, HEIGHT, INGREDIENTS, METHODS, recipeFor, serviceStars, SHOPS, SPAWNS, stationsFor, TRAINING_RECIPES, WIDTH } from '../shared/kitchen.mjs'
+
+test('town lighting follows Malaysia time across midnight and each transition', () => {
+  for (const [utc, expected] of [
+    ['22:59:59', 'night'], ['23:00:00', 'day'], ['09:59:59', 'day'],
+    ['10:00:00', 'dusk'], ['10:59:59', 'dusk'], ['11:00:00', 'night'], ['16:00:00', 'night']
+  ]) assert.equal(townTime(new Date('2026-01-01T' + utc + 'Z')), expected)
+})
 
 const { http, io } = createKitchenServer({ database: ':memory:' })
 const sockets = []

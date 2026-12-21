@@ -45,3 +45,10 @@
  .career-badge span:first-child { display:none; }
  .career-badge { font-size:.72rem; max-width:36vw; overflow-wrap:anywhere; }
 }
+.wardrobe-page[data-period="day"] #sky stop:first-child { stop-color:#3997e2; }
+.wardrobe-page[data-period="day"] #sky stop:nth-child(2) { stop-color:#8bdcfa; }
+.wardrobe-page[data-period="day"] #sky stop:last-child { stop-color:#ffefa9; }
+.wardrobe-page[data-period="night"] #sky stop:first-child { stop-color:#06112f; }
+.wardrobe-page[data-period="night"] #sky stop:nth-child(2) { stop-color:#132e68; }
+.wardrobe-page[data-period="night"] #sky stop:last-child { stop-color:#3964a0; }
+.wardrobe-page[data-period="night"] .interior svg > circle { fill:#edf6ff; }
