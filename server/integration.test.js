@@ -372,6 +372,10 @@ for (const [id, shop] of Object.entries(SHOPS)) {
 
 function verifyMenu(difficulty, rules, training = null, shop = null, stove = 'potA') {
   const stations = stationsFor(difficulty, training, shop)
+  const pass = stations.filter(s => s.kind === 'serve')
+  assert.equal(pass.length, 2)
+  assert.equal(pass[1].x, pass[0].x + 1)
+  assert.equal(pass[1].y, pass[0].y)
   const paths = stationPaths(stations)
   const chefs = (training ? [0] : [0, 1, 2]).map(color => ({ color, socketId: String(color) }))
   const room = { difficulty, training, shop, players: new Map(chefs.map(chef => [chef.color, chef])) }
@@ -476,7 +480,7 @@ function verifyMenu(difficulty, rules, training = null, shop = null, stove = 'po
     use(platingChef, drink ? 'cups' : 'plates')
     use(platingChef, station)
     assert.equal(platingChef.item.name, key)
-    use(platingChef, 'serve')
+    use(platingChef, game.served % 2 ? 'serveRight' : 'serve')
     if (training) {
       assert.equal(room.phase, 'results')
       assert.equal(game.served, 1)

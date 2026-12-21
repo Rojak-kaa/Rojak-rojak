@@ -8,7 +8,7 @@ export const floorPlans = {
     '.     .       .         .    .            .        .      .         .     .     . .      .',
     '.     .       counterB  soy  fragrantRice potA     potB   counterC  mix   .     . guests .',
     '.     .       .         .    .            .        .      .         .     .     . .      .',
-    'water .       .         .    .            .        .      .         .     .     . .      serve',
+    'water .       .         .    .            .        .      .         .     .     . serve  serveRight',
     '.     barley  herbalTea ice  counterF     cups     .      cupReturn sink  dirty . .      .'
   ],
   // Two parallel islands flank the central dining aisle.
@@ -19,7 +19,7 @@ export const floorPlans = {
     'condensedMilk .         .     counterB . . .      .      .            counterC .       .          wokSauce',
     'mix           .         .     counterE . . guests .      .            potB     .       .          yellowNoodles',
     'cups          .         .     .        . . .      .      .            .        .       .          sprouts',
-    '.             cupReturn sink  dirty    . . serve  plates counterF     boardA   .       bin        .'
+    '.             cupReturn sink  dirty    . serve serveRight plates counterF     boardA   .       bin        .'
   ],
   // Dessert, noodles, fruit and rice each have their own stall.
   hawker: [
@@ -27,9 +27,9 @@ export const floorPlans = {
     '.     .      .       .        .         .        .   .          .        .            .    .    broth',
     '.     .      .       .        counterB  .        .   .          potB     counterC     counterF . noodles',
     '.     guests .       .        boardA    counterE .   .          .        .            .    .    prawn',
-    '.     .      .       .        .         .        .   .          .        .            .    .    sprouts',
+    '.     .      .       .        .         .        bin .          .        .            .    .    sprouts',
     '.     .      .       .        .         .        .   .          .        .            .    .    .',
-    'serve plates mix     dressing pineapple cucumber bin chicken    boardB   fragrantRice soy  sink dirty'
+    'serve serveRight plates mix  dressing  pineapple cucumber chicken    boardB   fragrantRice soy  sink dirty'
   ],
   // Coffee and toast wings wrap around a central service counter.
   kopitiam: [
@@ -37,8 +37,8 @@ export const floorPlans = {
     '.   . .             .    .    .         guests .        .      .      .      . .',
     '.   . coffee        .    .    .         .      .        .      .      bread  . .',
     'bin . water         .    .    .         .      .        .      .      kaya   . .',
-    '.   . condensedMilk potA cups counterB  serve  counterC plates grill  butter . .',
+    '.   . condensedMilk potA cups counterB  serve  serveRight plates grill  butter . .',
     '.   . .             .    .    .         .      .        .      .      .      . .',
-    '.   . egg           potB .    cupReturn sink   dirty    .      boardA boardB . .'
+    '.   . egg           potB .    cupReturn sink   dirty    counterC boardA boardB . .'
   ]
 }

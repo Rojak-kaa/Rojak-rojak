@@ -136,13 +136,14 @@ export function drawItem(g: Phaser.GameObjects.Graphics, x: number, y: number, i
 export function drawStation(g: Phaser.GameObjects.Graphics, station: Station, state: StationState | undefined, now: number, active: boolean) {
   const x = station.x * TILE
   const y = station.y * TILE
-  const cx = x + 28
+  const width = (station.kind === 'serve' ? 2 : 1) * TILE
+  const cx = x + width / 2
   const cy = y + 26
-  g.fillStyle(0x442a30, 0.22).fillRoundedRect(x + 3, y + 8, 52, 49, 8)
-  g.fillStyle(0x916052).fillRoundedRect(x + 2, y + 7, 52, 45, 7)
+  g.fillStyle(0x442a30, 0.22).fillRoundedRect(x + 3, y + 8, width - 4, 49, 8)
+  g.fillStyle(0x916052).fillRoundedRect(x + 2, y + 7, width - 4, 45, 7)
   const top = ({ pot: 0x8d8494, grill: 0xb37a66, mix: 0xb8c486, shave: 0x87c8de, sink: 0x8ac3b7, serve: 0xf3a589, crate: 0xca8857, plates: 0x84b6ac, dirty: 0xc6a095, board: 0xf6c48c, bin: 0xa59cab } as Record<string, number>)[station.kind] ?? 0xf0bf99
-  g.fillStyle(top).fillRoundedRect(x + 2, y + 3, 52, 42, 7)
-  g.fillStyle(0xffffff, 0.22).fillRoundedRect(x + 7, y + 7, 42, 3, 2)
+  g.fillStyle(top).fillRoundedRect(x + 2, y + 3, width - 4, 42, 7)
+  g.fillStyle(0xffffff, 0.22).fillRoundedRect(x + 7, y + 7, width - 14, 3, 2)
   switch (station.kind) {
     case 'guests':
       g.fillStyle(0x753735).fillRoundedRect(cx-22,cy-20,44,33,7)
@@ -222,6 +223,11 @@ export function drawStation(g: Phaser.GameObjects.Graphics, station: Station, st
       }
       break
     case 'serve':
+      for (const offset of [-34, 34]) {
+        g.fillStyle(0xbc6249).fillEllipse(cx + offset, cy + 3, 24, 15)
+        g.fillStyle(0xfff8df).fillEllipse(cx + offset, cy, 24, 15)
+        g.fillStyle(0xf8d49e).fillEllipse(cx + offset, cy, 16, 9)
+      }
       g.fillStyle(0xffefc9).fillRoundedRect(cx - 17, cy - 10, 34, 22, 4)
       g.fillStyle(0xc36c57).fillCircle(cx, cy, 7)
       g.lineStyle(2, 0xffefc9).beginPath().moveTo(cx - 4, cy).lineTo(cx - 1, cy + 3).lineTo(cx + 5, cy - 4).strokePath()
@@ -236,7 +242,7 @@ export function drawStation(g: Phaser.GameObjects.Graphics, station: Station, st
     const tint = state.status === 'cooked' ? 0x52b985 : state.status === 'burned' ? 0xfa7155 : 0xffc95e
     g.fillStyle(tint).fillCircle(x + 45, y + 10, 5)
   }
-  if (active) g.lineStyle(3, 0xff801f).strokeRoundedRect(x + 2, y + 2, 52, 45, 8)
+  if (active) g.lineStyle(3, 0xff801f).strokeRoundedRect(x + 2, y + 2, width - 4, 45, 8)
 }
 
 export function drawChef(g: Phaser.GameObjects.Graphics, player: Player, x: number, y: number, time: number, moving: boolean) {

@@ -127,12 +127,13 @@ class KitchenScene extends Phaser.Scene {
     floor(this.add.graphics(), layout.find(station => station.kind === 'guests')!, room?.shop)
     this.layer = this.add.graphics()
     for (const station of layout) {
+      if (station.id === 'serveRight') continue
       const caption = station.kind === 'crate' ? INGREDIENTS[station.id].label : names[station.kind]
       if (station.kind === 'crate' && !drawnIngredients.has(station.id)) this.add.text((station.x + 0.5) * TILE, station.y * TILE + 25, ingredientIcon(station.id), {
         fontFamily: 'Segoe UI Emoji, Apple Color Emoji, sans-serif', fontSize: '21px'
       }).setOrigin(0.5)
       if (caption) {
-        const tag = this.add.text((station.x + 0.5) * TILE, station.y * TILE + 48, t(caption), {
+        const tag = this.add.text((station.x + (station.kind === 'serve' ? 1 : 0.5)) * TILE, station.y * TILE + 48, t(caption), {
         fontFamily: 'system-ui', fontSize: '8px', fontStyle: 'bold', color: '#5d3840',
         backgroundColor: '#fff2d8', padding: { x: 3, y: 1 }
       }).setOrigin(0.5)
@@ -179,14 +180,16 @@ class KitchenScene extends Phaser.Scene {
     this.breadCount = 0
     this.layer.clear()
     for (const station of stations) {
+      if (station.id === 'serveRight') continue
       const simmer = this.preview && station.id === 'potB' ? { item: null, ingredients: [], status: 'cooking', recipe: 'nasiLemak', until: 0 } : undefined
       const state: import('./model').StationState | undefined = room?.game?.stations[station.id] ?? simmer
-      drawStation(this.layer, station, state, time, station.id === active)
-      const cx = (station.x + .5) * TILE
+      drawStation(this.layer, station, state, time, station.id === active || (station.kind === 'serve' && active === 'serveRight'))
+      const width = station.kind === 'serve' ? TILE * 2 : TILE
+      const cx = station.x * TILE + width / 2
       const cy = station.y * TILE + 26
       if (station.id === targetStation) {
         const tip = cy - 39 + 3 * Math.sin(time / 220)
-        this.layer.lineStyle(3, 0x08735c).strokeRoundedRect(cx - 28, cy - 26, 56, 53, 8)
+        this.layer.lineStyle(3, 0x08735c).strokeRoundedRect(cx - width / 2, cy - 26, width, 53, 8)
         this.layer.fillStyle(0x075344).fillTriangle(cx - 11, tip - 12, cx + 11, tip - 12, cx, tip + 2)
         this.layer.fillStyle(0xffdf56).fillTriangle(cx - 7, tip - 10, cx + 7, tip - 10, cx, tip - 1)
       }
