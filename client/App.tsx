@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import type { FormEvent, ReactNode } from 'react'
 import { io } from 'socket.io-client'
 import { dishArt } from './dishArt'
+import LeaveKitchen from './LeaveKitchen'
 import { FINISH, gradeFor, COLORS, DIFFICULTIES, INGREDIENTS, METHODS, menuFor, nearestSpill, nearestStation, recipeFor, RECIPES, serviceStars, SHOPS, stationsFor, WIDTH } from '../shared/kitchen.mjs'
 import type { Difficulty, Player, Room } from './model'
 import type { Profile } from './model'
@@ -302,6 +303,7 @@ export default function App() {
   const [me, setMe] = useState<string>()
   const [online, setOnline] = useState(socket.connected)
   const [settings, setSettings] = useState(false)
+  const [leaving, setLeaving] = useState(false)
   const [sound, setSound] = useState(() => localStorage.getItem('kitchen-rush-sound') !== 'off')
   const [name, setName] = useState(() => sessionStorage.getItem('kitchen-rush-name') ?? '')
   const [code, setCode] = useState(() => new URLSearchParams(location.search).get('room') ?? '')
@@ -392,6 +394,7 @@ export default function App() {
 
   const phase = room?.phase
   useEffect(() => {
+    if (phase !== 'playing') setLeaving(false)
     if (phase) window.scrollTo(0, 0)
   }, [phase])
 
@@ -494,7 +497,7 @@ export default function App() {
   const scene = townArt[period]
 
   function act(action: 'use' | 'work') {
-    if (!socket.connected || settings) return
+    if (!socket.connected || settings || leaving) return
     socket.emit('act', action)
     ping(sound, [380])
   }
@@ -677,17 +680,23 @@ export default function App() {
           {room.game.stations.cups && <span>☕ {room.game.cleanCups} <small>↩ {room.game.dirtyCups}</small><span className="sr-only">{t('Clean cups')} / {t('Cup returns')}</span></span>}
         </div>
         <button type="button" aria-pressed={showTouchControls} onClick={() => setShowTouchControls(enabled => !enabled)}>{t('On-screen controls')}</button>
-        <button onClick={() => { if (window.confirm(t('Leave the match and return to the main page?'))) leave() }}>↩ {t("Back to main page")}</button>
+        <button aria-haspopup="dialog" onClick={() => {
+          touchMovement.current = { x: 0, y: 0 }
+          socket.emit('move', { x: 0, y: 0 })
+          setLeaving(true)
+        }}>↩ {t("Back to main page")}</button>
       </div>
       {room.training && <span className="sr-only" role="status">{trainingPrompt}</span>}
       <div className="match-board"><Suspense fallback={<CanvasFallback />}><GameCanvas period={period} room={room} me={me} targetStation={roti?.target} trainingPrompt={trainingPrompt} touchDirection={() => touchMovement.current}
-        onMove={(x, y) => { if (socket.connected) socket.volatile.emit('move', { x, y }) }} onAct={act} /></Suspense></div>
+        onMove={(x, y) => { if (socket.connected && !leaving) socket.volatile.emit('move', { x, y }) }} onAct={act} /></Suspense></div>
       <div className="game-help">
         <span role="status">{!online ? t('Connection lost. Reconnecting…') : controlHint(t(notice || guidance(room, chef)), showTouchControls)}</span>
         {!showTouchControls && <div><kbd>WASD</kbd> {t('Move')}　<kbd>E</kbd> {t('Use')}　<kbd>Space</kbd> {t('Work')}</div>}
       </div>
-      {showTouchControls && <TouchControls onDirection={direction => { touchMovement.current = direction }} onAction={act} />}
+      {showTouchControls && !leaving && <TouchControls onDirection={direction => { touchMovement.current = direction }} onAction={act} />}
       </section>
+      {leaving && <LeaveKitchen image={scene.landscape} clock={room.training ? null : formatTime(roundLeft)}
+        team={!room.solo && room.players.length > 1} stay={() => setLeaving(false)} leave={leave} />}
     </main>}
 
     {room?.phase === 'results' && room.game && <main className="shell inner">

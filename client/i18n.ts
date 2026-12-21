@@ -319,7 +319,12 @@ Copied!|Disalin!|已复制！|நகலெடுக்கப்பட்டத�
 Ready to start.|Sedia untuk bermula.|可以开始了。|தொடங்கத் தயார்.
 Waiting for the host to start.|Menunggu hos memulakan permainan.|等待房主开始。|அறை நடத்துபவர் தொடங்கக் காத்திருக்கிறது.
 Waiting for the host to start a rematch.|Menunggu hos memulakan perlawanan semula.|等待房主开始新一局。|அறை நடத்துபவர் மறுபோட்டியைத் தொடங்கக் காத்திருக்கிறது.
-Leave the match and return to the main page?|Tinggalkan permainan dan kembali ke laman utama?|离开比赛并返回主页吗？|போட்டியிலிருந்து வெளியேறி முகப்புக்குத் திரும்பவா?
+Return to town?|Kembali ke pekan?|返回小镇？|ஊருக்குத் திரும்பவா?
+Keep cooking|Teruskan memasak|继续烹饪|தொடர்ந்து சமை
+Return to town|Kembali ke pekan|返回小镇|ஊருக்குத் திரும்பு
+Leaving will end this training session.|Latihan ini akan tamat jika anda keluar.|离开将结束本次训练。|வெளியேறினால் இந்தப் பயிற்சி முடியும்.
+Your team will keep cooking without you.|Pasukan anda akan terus memasak tanpa anda.|离开后，队友会继续烹饪。|நீங்கள் வெளியேறினாலும் உங்கள் குழு தொடர்ந்து சமைக்கும்.
+Leaving will end this round. You keep the coins you earned.|Pusingan ini akan tamat. Syiling yang diperoleh tetap milik anda.|离开将结束本局，已赚取的金币会保留。|வெளியேறினால் இந்தச் சுற்று முடியும். ஈட்டிய நாணயங்கள் உங்களிடமே இருக்கும்.
 Room code not found.|Kod bilik tidak ditemui.|找不到房间代码。|அறைக் குறியீடு கிடைக்கவில்லை.
 This kitchen is full.|Dapur ini penuh.|此房间已满。|இந்தச் சமையலறை நிரம்பியுள்ளது.
 Enter a chef nickname.|Masukkan nama panggilan cef.|请输入厨师昵称。|சமையலர் புனைப்பெயரை உள்ளிடுங்கள்.

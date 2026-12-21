@@ -425,6 +425,24 @@ form .button { margin-top: 9px; }
   font-family: var(--display); font-weight: 400; letter-spacing: -.015em; color: var(--jade);
 }
 .dialog h2 { font-size: 1.95rem; line-height: 1.08; }
+.dialog.leave-kitchen { padding: 0; width: min(440px, 94vw); background: var(--cream); text-align: center; }
+.dialog.leave-kitchen::before { display: none; }
+.leave-scene { position: relative; height: clamp(114px, 26dvh, 190px); background: #173e39 center 33% / 164% auto no-repeat; border-bottom: 4px solid #ffbe55; }
+.leave-scene .icon-btn { position: absolute; top: 12px; right: 12px; color: var(--jade); border-radius: 50%; box-shadow: 0 3px #613c24; font-size: 1.35rem; }
+.leave-scene span { position: absolute; bottom: 10px; left: 12px; color: #fff7cf; background: #083d36; border: 2px solid #ffd987; padding: 3px 12px; border-radius: 20px; font-weight: 900; font-variant-numeric: tabular-nums; }
+.leave-copy { padding: 22px; }
+.leave-copy p { margin: 10px auto 20px; max-width: 33ch; font-weight: 700; }
+.leave-options { display: flex; flex-wrap: wrap; gap: 12px; }
+.leave-options .button { flex: 1 1 145px; padding-inline: 10px; white-space: normal; }
+@media (max-height: 480px) {
+  .leave-scene { height: 82px; }
+  .leave-copy { padding: 12px; }
+  .leave-copy p { margin: 6px auto 10px; max-width: none; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .leave-kitchen[open] { animation: enter-town .2s ease-out; }
+  @keyframes enter-town { from { opacity: 0; transform: translateY(12px) scale(.97); } }
+}
 .brand { font-size: 1.6rem; }
 .landing-topbar .brand { font-size: clamp(1.6rem, 3vw, 2.75rem); color: #ffefb2; paint-order: stroke fill; -webkit-text-stroke: .12em #502115; text-shadow: 0 .1em #a63418, 0 .15em .2em #281a11; transform: rotate(-3deg); }
 .site:has(.inner) { background: radial-gradient(#ddc79260 1px, transparent 1.5px) 0 0 / 16px 16px, var(--cream); }
