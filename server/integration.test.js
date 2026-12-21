@@ -617,6 +617,36 @@ test('only running into a dropped item causes a five second fall and blocks work
   assert.ok(chef.x > fallen)
 })
 
+test('the mop beside every sink can be carried, used repeatedly and put away', () => {
+  for (const shop of [...Object.keys(SHOPS), null]) {
+    const chef = { color: 0, socketId: 'cleaner' }
+    const room = { difficulty: 'Easy', shop, players: new Map([[1, chef]]) }
+    startMatch(room, 1000)
+    const rack = room.stations.find(s => s.kind === 'mop')
+    const sink = room.stations.find(s => s.kind === 'sink')
+    assert.equal(Math.hypot(rack.x-sink.x, rack.y-sink.y), 1)
+    const [x,y] = stationPaths(room.stations).mop
+    Object.assign(chef, { x, y, item: {kind: 'plate'} })
+    assert.match(interact(room, chef, false, 1200), /Free your hands/)
+    assert.equal(chef.item.kind, 'plate')
+    chef.item = null
+    assert.equal(interact(room, chef, false, 1400), '')
+    assert.equal(chef.item.kind, 'mop')
+    assert.match(interact(room, chef, true, 1600), /puddle/)
+    Object.assign(chef, {x: 4.5, y: 2.5})
+    for (const now of [1800, 3200]) {
+      room.game.floorItems[2 * WIDTH + 5] = {x: 5, y: 2, item: {kind: 'raw', name: 'water'}}
+      assert.equal(interact(room, chef, true, now), '')
+      tickMatch(room, now + 1200, .05)
+      assert.deepEqual(room.game.floorItems, {})
+      assert.equal(chef.item.kind, 'mop')
+    }
+    assert.equal(interact(room, chef, false, 4600), '')
+    assert.equal(chef.item, null)
+    assert.deepEqual(room.game.floorItems, {})
+  }
+})
+
 test('spilled water trips a runner and another chef can mop it from the next tile', () => {
   const chef = { color: 0, socketId: 'one' }
   const helper = { color: 1, socketId: 'two' }

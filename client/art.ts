@@ -124,7 +124,20 @@ function ingredient(g: Phaser.GameObjects.Graphics, x: number, y: number, name: 
   }
 }
 
+function drawMop(g: Phaser.GameObjects.Graphics, x: number, y: number) {
+  // Tilted wooden handle, blue collar and separated cotton strands.
+  g.lineStyle(6, 0x76402b).lineBetween(x-4, y+5, x+10, y-19)
+  g.lineStyle(3, 0xffb44a).lineBetween(x-4, y+5, x+10, y-19)
+  for (let i=-2; i<=2; i++) {
+    g.lineStyle(5, 0x155978).lineBetween(x-4+i*2, y+4, x-4+i*5, y+13)
+    g.lineStyle(3, i%2 ? 0x92def6 : 0xffffff).lineBetween(x-4+i*2, y+4, x-4+i*5, y+13)
+  }
+  g.fillStyle(0x125b83).fillRoundedRect(x-11,y,15,6,2)
+  g.fillStyle(0x5bdfee).fillRoundedRect(x-9,y+1,11,2,1)
+}
+
 export function drawItem(g: Phaser.GameObjects.Graphics, x: number, y: number, item: Item) {
+  if (item.kind === 'mop') return drawMop(g, x-5, y-7)
   if (item.name === 'bread') return
   if (item.name) {
     if (drawnIngredients.has(item.name)) ingredient(g, x, y, item.name)
@@ -141,10 +154,14 @@ export function drawStation(g: Phaser.GameObjects.Graphics, station: Station, st
   const cy = y + 26
   g.fillStyle(0x442a30, 0.22).fillRoundedRect(x + 3, y + 8, width - 4, 49, 8)
   g.fillStyle(0x916052).fillRoundedRect(x + 2, y + 7, width - 4, 45, 7)
-  const top = ({ pot: 0x8d8494, grill: 0xb37a66, mix: 0xb8c486, shave: 0x87c8de, sink: 0x8ac3b7, serve: 0xf3a589, crate: 0xca8857, plates: 0x84b6ac, dirty: 0xc6a095, board: 0xf6c48c, bin: 0xa59cab } as Record<string, number>)[station.kind] ?? 0xf0bf99
+  const top = ({ pot: 0x8d8494, grill: 0xb37a66, mix: 0xb8c486, shave: 0x87c8de, sink: 0x8ac3b7, mop: 0x7fcddb, serve: 0xf3a589, crate: 0xca8857, plates: 0x84b6ac, dirty: 0xc6a095, board: 0xf6c48c, bin: 0xa59cab } as Record<string, number>)[station.kind] ?? 0xf0bf99
   g.fillStyle(top).fillRoundedRect(x + 2, y + 3, width - 4, 42, 7)
   g.fillStyle(0xffffff, 0.22).fillRoundedRect(x + 7, y + 7, width - 14, 3, 2)
   switch (station.kind) {
+    case 'mop':
+      g.fillStyle(0x317b96).fillEllipse(cx-3, cy+12, 34, 8)
+      drawMop(g, cx, cy)
+      break
     case 'guests':
       g.fillStyle(0x753735).fillRoundedRect(cx-22,cy-20,44,33,7)
       g.fillStyle(0xdd6243).fillRoundedRect(cx-20,cy-17,40,27,5)

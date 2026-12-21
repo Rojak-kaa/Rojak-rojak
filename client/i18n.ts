@@ -7,6 +7,11 @@ export function setLanguage(value: Language) {
 
 const entries = `
 Space · Mop water|Space · Mop air|Space · 拖干积水|Space · நீரைத் துடை
+MOP|MOP|拖把|துடைப்பான்
+E · Take mop|E · Ambil mop|E · 拿起拖把|E · துடைப்பானை எடு
+Space · Mop near water / E · Put away|Space · Mop dekat air / E · Simpan|Space · 拖干附近积水 / E · 收起拖把|Space · நீரைத் துடை / E · திருப்பி வை
+Move closer to a puddle.|Dekati air yang tumpah.|请靠近积水。|நீருக்கு அருகில் செல்லுங்கள்.
+Free your hands to take the mop.|Kosongkan tangan untuk mengambil mop.|请先放下手中的物品再拿拖把。|துடைப்பானை எடுக்க முதலில் கையில் உள்ளதை வையுங்கள்.
 Mopping…|Sedang mengemop…|正在拖地…|துடைக்கிறது…
 Career|Kerjaya|生涯|தொழில்
 Wardrobe|Almari|衣柜|அலமாரி

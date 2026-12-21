@@ -24,7 +24,7 @@ type Props = {
 }
 
 const names: Record<string, string> = {
-  guests: 'ORDERS', crusher: 'CRUSH', board: 'CHOP', pot: 'STOVE', grill: 'GRILL', mix: 'MIX', shave: 'ICE STATION', sink: 'WASH', serve: 'SERVE',
+  mop: 'MOP', guests: 'ORDERS', crusher: 'CRUSH', board: 'CHOP', pot: 'STOVE', grill: 'GRILL', mix: 'MIX', shave: 'ICE STATION', sink: 'WASH', serve: 'SERVE',
   plates: 'PLATES', dirty: 'RETURN', cups: 'CUPS', cupReturn: 'CUP RETURN', counter: 'TABLE', bin: 'BIN', fryer: 'FRYER', oven: 'OVEN'
 }
 
@@ -166,7 +166,7 @@ class KitchenScene extends Phaser.Scene {
           backgroundColor: '#ffe1a9', padding: { x: 3, y: 1 }
         }).setOrigin(0.5).setDepth(3)
       }
-      if (!this.preview && !['crate', 'counter', 'serve', 'plates', 'dirty', 'cups', 'cupReturn', 'bin'].includes(station.kind)) {
+      if (!this.preview && !['mop', 'crate', 'counter', 'serve', 'plates', 'dirty', 'cups', 'cupReturn', 'bin'].includes(station.kind)) {
         this.stationTimers.set(station.id, this.add.text((station.x + 0.5) * TILE, station.y * TILE + 3, '', {
           fontFamily: 'system-ui', fontSize: '12px', fontStyle: 'bold', color: '#fff8ee',
           backgroundColor: '#392633', padding: { x: 4, y: 2 }
@@ -197,6 +197,7 @@ class KitchenScene extends Phaser.Scene {
     const players = room?.players ?? demo
     const local = players.find(player => player.id === me)
     const stations = stationsFor(room?.difficulty ?? 'Hard', room?.training, room?.shop)
+    const spilled = room?.game && Object.values(room.game.floorItems).some(drop => isSpill(drop.item))
     const active = local && nearestStation(local.x, local.y, stations)?.id
     this.iconCount = 0
     this.breadCount = 0
@@ -209,7 +210,7 @@ class KitchenScene extends Phaser.Scene {
       const width = station.kind === 'serve' ? TILE * 2 : TILE
       const cx = station.x * TILE + width / 2
       const cy = station.y * TILE + 26
-      if (station.id === targetStation) {
+      if (station.kind === 'mop' && spilled && !local?.item && !local?.mop || station.id === targetStation) {
         const tip = cy - 39 + 3 * Math.sin(time / 220)
         this.layer.lineStyle(3, 0x08735c).strokeRoundedRect(cx - width / 2, cy - 26, width, 53, 8)
         this.layer.fillStyle(0x075344).fillTriangle(cx - 11, tip - 12, cx + 11, tip - 12, cx, tip + 2)
@@ -314,7 +315,7 @@ class KitchenScene extends Phaser.Scene {
         portrait.texture.refresh()
         this.layer.fillStyle(0x3b2637, 0.19).fillEllipse(px, py + 17, 38, 11)
         portrait.image.setPosition(px, py + 20 + bounce * 0.35).setFlipX(player.facing < 0).setAlpha(player.connected ? 1 : 0.38)
-        if (player.item) drawItem(this.layer, px + 27, py + 10 + bounce, player.item)
+        if (player.item && !player.mop) drawItem(this.layer, px + 27, py + 10 + bounce, player.item)
       } else {
         this.removePortrait(player.id)
         drawChef(this.layer, player, px, py, time, moving)
@@ -336,7 +337,7 @@ class KitchenScene extends Phaser.Scene {
     if (busy) this.effects.refresh()
     const prompt = local?.mop || (local?.dizzyUntil ?? 0) > now ? '' : this.current().trainingPrompt
     const chef = me && this.positions.get(me)
-    if (prompt && chef && !localMoving) this.drawGuide(prompt, chef)
+    if (prompt && chef && !localMoving && local?.item?.kind !== 'mop') this.drawGuide(prompt, chef)
     else {
       this.guideBubble?.clear()
       this.guideText?.setVisible(false)

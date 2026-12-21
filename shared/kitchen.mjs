@@ -18,7 +18,7 @@ export const STATIONS = [
   ['chicken', 'crate', 12, 1], ['peanut', 'crate', 13, 1],
   ['mix', 'mix', 5, 4], ['shave', 'shave', 9, 5],
   ['plates', 'plates', 13, 3], ['serve', 'serve', 12, 4], ['serveRight', 'serve', 13, 4],
-  ['dirty', 'dirty', 13, 6], ['sink', 'sink', 11, 7], ['bin', 'bin', 3, 7],
+  ['dirty', 'dirty', 13, 6], ['sink', 'sink', 11, 7], ['mop', 'mop', 12, 7], ['bin', 'bin', 3, 7],
   ['ice', 'crate', 8, 7], ['beans', 'crate', 9, 7], ['syrup', 'crate', 10, 7],
   ['counterB', 'counter', 6, 4], ['counterC', 'counter', 8, 4],
   ['counterE', 'counter', 7, 7]

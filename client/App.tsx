@@ -242,7 +242,10 @@ function guidance(room: Room, player?: Player) {
   const station = nearestStation(player.x, player.y, stationsFor(room.difficulty, room.training, room.shop))
   if (player.dizzyUntil && player.dizzyUntil > room.now) return 'alamak · ' + Math.ceil((player.dizzyUntil - room.now)/1000) + 's'
   if (player.mop) return 'Mopping…'
-  if (!player.item && room.game && nearestSpill(player, room.game.floorItems)) return 'Space · Mop water'
+  const equipped = player.item?.kind === 'mop'
+  if ((!player.item || equipped) && room.game && nearestSpill(player, room.game.floorItems)) return 'Space · Mop water'
+  if (equipped) return 'Space · Mop near water / E · Put away'
+  if (station?.kind === 'mop') return player.item ? 'Free your hands to take the mop.' : 'E · Take mop'
   const floorItem = room.game?.floorItems[Math.floor(player.y) * WIDTH + Math.floor(player.x)]
   if (!player.item && floorItem) return 'E · Pick up floor item'
   if (!station) return player.item ? 'E · Drop held item' : 'Walk up to a station to interact.'

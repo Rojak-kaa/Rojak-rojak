@@ -188,7 +188,12 @@ export function interact(room, player, start, now) {
   const game = room.game
   if (!room.training && now >= game.endsAt) return 'Time is up.'
   if (now < player.dizzyUntil || player.mop || !beginAction(player, now)) return ''
-  if (start && !player.item) {
+  const equipped = player.item?.kind === 'mop'
+  if (equipped && !start) {
+    player.item = null
+    return ''
+  }
+  if (start && (!player.item || equipped)) {
     const spill = nearestSpill(player, game.floorItems)
     if (spill) {
       if ([...room.players.values()].some(p => p.mop?.x === spill.x && p.mop.y === spill.y)) return 'Mopping…'
@@ -196,6 +201,7 @@ export function interact(room, player, start, now) {
       player.runTime = 0
       return ''
     }
+    if (equipped) return 'Move closer to a puddle.'
   }
   const speed = tool => 1 - (player.gear?.[tool] ?? 0) * .1
   const station = nearestStation(player.x, player.y, room.stations)
@@ -211,6 +217,10 @@ export function interact(room, player, start, now) {
   const take = next => { player.item = next; return '' }
 
   switch (station.kind) {
+    case 'mop':
+      if (item) return 'Free your hands to take the mop.'
+      if (start) return 'E · Take mop'
+      return take({ kind: 'mop' })
     case 'guests': {
       if (start) return 'Use E to take an order.'
       const order = game.orders.find(o => !o.accepted && o.expiresAt > now)
