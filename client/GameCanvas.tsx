@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import Phaser from 'phaser'
+import { paintLighting, type Period } from './kitchenLighting'
 import { dishArt } from './dishArt'
 import { FINISH, INGREDIENTS, nearestStation, SPAWNS, stationsFor } from '../shared/kitchen.mjs'
 import { drawChef, drawnIngredients, drawItem, drawStation, floor, TILE, WORLD_HEIGHT, WORLD_WIDTH } from './art'
@@ -11,6 +12,7 @@ import type { Item, Player, Room } from './model'
 import type { Direction } from './TouchControls'
 
 type Props = {
+  period: Period
   room?: Room
   me?: string
   onMove?: (x: number, y: number) => void
@@ -33,6 +35,17 @@ const demo: Player[] = SPAWNS.map(([x, y], color) => ({
 
 class KitchenScene extends Phaser.Scene {
   constructor(private readonly current: () => Props, private readonly preview: boolean) { super('kitchen') }
+  private lighting!: Phaser.Textures.CanvasTexture
+  private period?: Period
+
+  private updateLighting() {
+    const { period, room } = this.current()
+    if (this.period === period) return
+    paintLighting(this.lighting.getContext(), period, room?.shop)
+    this.lighting.refresh()
+    this.period = period
+  }
+
   private layer!: Phaser.GameObjects.Graphics
   private keys?: Record<string, Phaser.Input.Keyboard.Key>
   private labels = new Map<string, Phaser.GameObjects.Text>()
@@ -125,6 +138,9 @@ class KitchenScene extends Phaser.Scene {
     const room = this.current().room
     const layout = stationsFor(room?.difficulty ?? 'Hard', room?.training, room?.shop)
     floor(this.add.graphics(), layout.find(station => station.kind === 'guests')!, room?.shop)
+    this.lighting = this.textures.createCanvas('kitchen-light', WORLD_WIDTH, WORLD_HEIGHT)!
+    this.updateLighting()
+    this.add.image(0, 0, 'kitchen-light').setOrigin(0)
     this.layer = this.add.graphics()
     for (const station of layout) {
       if (station.id === 'serveRight') continue
@@ -164,6 +180,7 @@ class KitchenScene extends Phaser.Scene {
   }
 
   update(time: number, delta: number) {
+    this.updateLighting()
     const { room, me, onMove, touchDirection, targetStation } = this.current()
     if (onMove && time - this.lastSent >= 45) {
       const down = (a: string, b: string) => Number(Boolean(this.keys?.[a].isDown || this.keys?.[b].isDown))

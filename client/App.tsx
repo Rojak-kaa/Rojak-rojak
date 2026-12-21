@@ -677,7 +677,7 @@ export default function App() {
         <button onClick={() => { if (window.confirm(t('Leave the match and return to the main page?'))) leave() }}>↩ {t("Back to main page")}</button>
       </div>
       {room.training && <span className="sr-only" role="status">{trainingPrompt}</span>}
-      <div className="match-board"><Suspense fallback={<CanvasFallback />}><GameCanvas room={room} me={me} targetStation={roti?.target} trainingPrompt={trainingPrompt} touchDirection={() => touchMovement.current}
+      <div className="match-board"><Suspense fallback={<CanvasFallback />}><GameCanvas period={period} room={room} me={me} targetStation={roti?.target} trainingPrompt={trainingPrompt} touchDirection={() => touchMovement.current}
         onMove={(x, y) => { if (socket.connected) socket.volatile.emit('move', { x, y }) }} onAct={act} /></Suspense></div>
       <div className="game-help">
         <span role="status">{!online ? t('Connection lost. Reconnecting…') : controlHint(t(notice || guidance(room, chef)), showTouchControls)}</span>
