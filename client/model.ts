@@ -1,6 +1,6 @@
 import type { Language, Outfit } from '../shared/profile.mjs'
 
-export type Profile = { coins: number; gear: Record<string, number>; owned: string[]; home: import('../shared/home.mjs').Home; totalScore: number; rounds: number; id: string; username: string; name: string; language: Language; outfit: Outfit; served: number; outfitConfigured: boolean }
+export type Profile = { edits: number; layouts: Record<string, string[]>; coins: number; gear: Record<string, number>; owned: string[]; home: import('../shared/home.mjs').Home; totalScore: number; rounds: number; id: string; username: string; name: string; language: Language; outfit: Outfit; served: number; outfitConfigured: boolean }
 export type Difficulty = 'Easy' | 'Normal' | 'Hard'
 export type Item = { kind: 'mop' | 'crushed' | 'raw' | 'chopped' | 'fried' | 'roasted' | 'plate' | 'cup' | 'dirty' | 'dirtyCup' | 'dish'; name?: string }
 export type Player = {
@@ -20,7 +20,7 @@ export type Match = {
   clean: number; dirty: number; cleanCups: number; dirtyCups: number; orders: Order[]; stations: Record<string, StationState>
   floorItems: Record<number, { x: number; y: number; item: Item }>
 }
-export type Room = {
+export type Room = { plan?: string[];
   code: string; host: string; phase: 'lobby' | 'briefing' | 'playing' | 'results'
   difficulty: Difficulty; solo: boolean; training: string | null; shop: string | null; now: number; players: Player[]; game: Match | null
 }

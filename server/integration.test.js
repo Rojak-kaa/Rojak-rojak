@@ -180,7 +180,7 @@ test('team earnings, purchases, room edits and grades survive logout and login',
   await once(server, 'listening')
   try {
     const address = 'http://127.0.0.1:' + server.address().port
-    const cookie = await register(address, 'decorator')
+    let cookie = await register(address, 'decorator')
     const friend = await register(address, 'helper')
     const request = (path, data, method = 'POST') => fetch(address + '/api/account/' + path, {
       method, headers: { cookie, 'Content-Type': 'application/json' }, body: JSON.stringify(data)
@@ -206,13 +206,39 @@ test('team earnings, purchases, room edits and grades survive logout and login',
     assert.equal((await request('me', {...data, home: {...home, positions: {radio: home.positions.palm}}}, 'PATCH')).status, 400)
     assert.equal((await request('me', data, 'PATCH')).status, 200)
     await request('logout', {})
-    const profile = await (await request('login', { username: 'decorator', password: 'testing-123' })).json()
+    const login = await request('login', { username: 'decorator', password: 'testing-123' })
+    cookie = login.headers.get('set-cookie').split(';')[0]
+    const profile = await login.json()
     assert.equal(profile.coins, 40)
     assert.equal(profile.rounds, 1)
     assert.equal(profile.totalScore, 10)
     assert.equal(profile.gear.pan, 1)
     assert.deepEqual(profile.home, home)
     assert.deepEqual(profile.owned, ['palm'])
+    const swap = shop => {
+      const plan = stationsFor('Easy', null, shop).map(s => s.id)
+      const a = plan.indexOf('potA'), b = plan.indexOf('boardA')
+      ;[plan[a], plan[b]] = [plan[b], plan[a]]
+      return { shop, plan }
+    }
+    const first = swap('kopitiam')
+    assert.equal((await request('layout', {...first, buy:true})).status, 409)
+    accounts.serve(room, chef)
+    assert.equal((await request('layout', {...first, buy:true, plan: first.plan.slice(1)})).status, 400)
+    assert.equal((await request('layout', {...first, buy:false})).status, 409)
+    for (const [i, layout] of [first, swap('mamak'), swap('hawker')].entries()) {
+      const result = await (await request('layout', {...layout, buy:i===0})).json()
+      assert.equal(result.edits, 2-i)
+      assert.equal(result.coins, 0)
+      assert.deepEqual(result.layouts.kopitiam, first.plan)
+      assert.equal((await request('layout', {...layout, buy:false})).status, 409)
+    }
+    assert.equal((await request('layout', {...swap('chickenRice'), buy:false})).status, 409)
+    await request('logout', {})
+    const again = await (await request('login', { username: 'decorator', password: 'testing-123' })).json()
+    assert.deepEqual(again.layouts.kopitiam, first.plan)
+    assert.deepEqual(stationsFor('Hard', null, 'kopitiam', again.layouts.kopitiam).map(s=>s.id), first.plan)
+    assert.deepEqual(accounts.identify({cookie:friend}).layouts, {})
   } finally {
     server.close()
     accounts.close()

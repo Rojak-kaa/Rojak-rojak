@@ -1,3 +1,4 @@
+import { names } from './stationNames'
 import { useEffect, useRef } from 'react'
 import Phaser from 'phaser'
 import { drawPuddle, sit, dizzy, mop } from './floorEffects'
@@ -23,10 +24,7 @@ type Props = {
   onAct?: (action: 'use' | 'work') => void
 }
 
-const names: Record<string, string> = {
-  mop: 'MOP', guests: 'ORDERS', crusher: 'CRUSH', board: 'CHOP', pot: 'STOVE', grill: 'GRILL', mix: 'MIX', shave: 'ICE STATION', sink: 'WASH', serve: 'SERVE',
-  plates: 'PLATES', dirty: 'RETURN', cups: 'CUPS', cupReturn: 'CUP RETURN', counter: 'TABLE', bin: 'BIN', fryer: 'FRYER', oven: 'OVEN'
-}
+
 
 const demo: Player[] = SPAWNS.map(([x, y], color) => ({
   id: String(color), name: ['Pip', 'Miso', 'Bean', 'Sunny'][color],
@@ -139,7 +137,7 @@ class KitchenScene extends Phaser.Scene {
       bread.refresh()
     }
     const room = this.current().room
-    const layout = stationsFor(room?.difficulty ?? 'Hard', room?.training, room?.shop)
+    const layout = stationsFor(room?.difficulty ?? 'Hard', room?.training, room?.shop, room?.plan)
     floor(this.add.graphics(), layout.find(station => station.kind === 'guests')!, room?.shop)
     this.lighting = this.textures.createCanvas('kitchen-light', WORLD_WIDTH, WORLD_HEIGHT)!
     this.updateLighting()
@@ -196,7 +194,7 @@ class KitchenScene extends Phaser.Scene {
     }
     const players = room?.players ?? demo
     const local = players.find(player => player.id === me)
-    const stations = stationsFor(room?.difficulty ?? 'Hard', room?.training, room?.shop)
+    const stations = stationsFor(room?.difficulty ?? 'Hard', room?.training, room?.shop, room?.plan)
     const spilled = room?.game && Object.values(room.game.floorItems).some(drop => isSpill(drop.item))
     const active = local && nearestStation(local.x, local.y, stations)?.id
     this.iconCount = 0

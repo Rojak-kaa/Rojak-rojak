@@ -17,7 +17,9 @@ export const TRAINING_RECIPES: string[]
 export const SHOPS: Record<string, { name: string; x: number; y: number; pool: string[]; tutorial: string }>
 export function menuFor(difficulty: keyof typeof DIFFICULTIES, training?: string | null, shop?: string | null): string[]
 export function recipeFor(difficulty: keyof typeof DIFFICULTIES, id: string): Recipe
-export function stationsFor(difficulty: keyof typeof DIFFICULTIES, training?: string | null, shop?: string | null): Station[]
+export function movable(station: Station): boolean
+export function layoutChanged(shop: string, saved: string[], plan: string[]): boolean
+export function stationsFor(difficulty: keyof typeof DIFFICULTIES, training?: string | null, shop?: string | null, plan?: string[]): Station[]
 export const DIFFICULTIES: Record<'Easy' | 'Normal' | 'Hard', {
   duration: number; orderLife: number; interval: number; cook: number; burn: number; plates: number; pool: string[]; category: string
 }>

@@ -468,3 +468,15 @@ form .button { margin-top: 9px; }
 .result-stars { display: flex; flex-wrap: wrap; justify-content: center; gap: 5px; font-size: clamp(1.6rem, 5vw, 2.5rem); line-height: 1; color: #775e52; }
 .result-stars .star-filled { color: #a85812; }
 .quick-order { display: block; margin-top: 2px; color: var(--muted); }
+
+.dialog.plan-editor { width:min(1000px,97vw); padding:32px clamp(12px,2vw,24px) 16px; }
+.plan-row { display:flex; align-items:center; flex-wrap:wrap; gap:12px; margin:10px 0; }
+.plan-row > :first-child { margin-right:auto; color:var(--jade); }
+.plan-row button:not(.button) { font-weight:800; text-decoration:underline; }
+.plan-scroll { overflow:auto; margin:12px 0; border:4px solid #764733; border-radius:14px; }
+.plan-grid { display:grid; grid-template-columns:repeat(13,1fr); grid-template-rows:repeat(7,62px); min-width:780px; background:conic-gradient(#ffeac9 25%,#fff6e7 0 50%,#ffeac9 0 75%,#fff6e7 0) 0 0 / 15.3846% 124px; }
+.plan-grid button { background:#fffcf2; border:2px solid #d89c55; border-bottom-width:4px; border-radius:10px; margin:1px; font:bold 10px/1.05 sans-serif; overflow-wrap:anywhere; color:#613620; }
+.plan-grid button span { display:block; font-size:21px; margin-bottom:3px; }
+.plan-grid button:disabled { background:#cfe2db; border-color:#86aea4; opacity:1; }
+.plan-grid button:enabled:hover { border-color:var(--jade); }
+.plan-grid button[aria-pressed=true] { color:white; background:var(--jade); border-color:#ffbc30; }

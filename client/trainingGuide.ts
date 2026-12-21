@@ -8,7 +8,7 @@ export function trainingGuide(room: Room, chef: Player, touch: boolean) {
   const method = METHODS[recipe.station]
   if (!method) return ''
   const { stations } = room.game
-  const layout = stationsFor(room.difficulty, room.training, room.shop)
+  const layout = stationsFor(room.difficulty, room.training, room.shop, room.plan)
   const batches = layout.filter(station => station.kind === recipe.station).map(station => stations[station.id])
   const batch = batches.find(state => state.status === 'cooked') ??
     batches.find(state => state.status === 'cooking') ??

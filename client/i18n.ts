@@ -330,6 +330,17 @@ Return to town|Kembali ke pekan|返回小镇|ஊருக்குத் தி�
 Leaving will end this training session.|Latihan ini akan tamat jika anda keluar.|离开将结束本次训练。|வெளியேறினால் இந்தப் பயிற்சி முடியும்.
 Your team will keep cooking without you.|Pasukan anda akan terus memasak tanpa anda.|离开后，队友会继续烹饪。|நீங்கள் வெளியேறினாலும் உங்கள் குழு தொடர்ந்து சமைக்கும்.
 Leaving will end this round. You keep the coins you earned.|Pusingan ini akan tamat. Syiling yang diperoleh tetap milik anda.|离开将结束本局，已赚取的金币会保留。|வெளியேறினால் இந்தச் சுற்று முடியும். ஈட்டிய நாணயங்கள் உங்களிடமே இருக்கும்.
+Kitchen layout|Susun atur dapur|厨房布局|சமையலறை அமைப்பு
+Tap two stations to swap. Locked stations stay in place.|Tekan dua stesen untuk bertukar tempat. Stesen berkunci kekal.|点击两个工作台交换位置。带锁的工作台不能移动。|இடம் மாற்ற இரண்டு நிலையங்களைத் தொடவும். பூட்டியவற்றை நகர்த்த முடியாது.
+Saves left|Baki simpanan|剩余保存次数|மீதமுள்ள சேமிப்புகள்
+Default layout|Susun atur asal|默认布局|இயல்பான அமைப்பு
+Undo all|Batal semua|撤销全部|அனைத்தையும் மீட்டமை
+50 coins buys 3 saves across all shops. Teams use the room creator’s layout.|50 syiling untuk 3 simpanan di semua kedai. Pasukan guna susun atur pembuka bilik.|50 金币可保存 3 次，所有店铺通用。组队使用建房者的布局。|50 நாணயங்களுக்கு எல்லாக் கடைகளிலும் மொத்தம் 3 முறை சேமிக்கலாம். குழு அறையை உருவாக்கியவரின் அமைப்பைப் பயன்படுத்தும்.
+Layout saved|Susun atur disimpan|布局已保存|அமைப்பு சேமிக்கப்பட்டது
+Not enough coins|Syiling tidak cukup|金币不足|நாணயங்கள் போதாது
+Pay 50 & save · 2 left|Bayar 50 dan simpan · baki 2|支付 50 并保存 · 剩余 2 次|50 செலுத்திச் சேமி · மீதி 2
+Save · use 1|Simpan · guna 1|保存 · 消耗 1 次|சேமி · 1 பயன்படுத்தவும்
+Back|Kembali|返回|திரும்பு
 Room code not found.|Kod bilik tidak ditemui.|找不到房间代码。|அறைக் குறியீடு கிடைக்கவில்லை.
 This kitchen is full.|Dapur ini penuh.|此房间已满。|இந்தச் சமையலறை நிரம்பியுள்ளது.
 Enter a chef nickname.|Masukkan nama panggilan cef.|请输入厨师昵称。|சமையலர் புனைப்பெயரை உள்ளிடுங்கள்.

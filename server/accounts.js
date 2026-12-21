@@ -5,6 +5,7 @@ import { DatabaseSync } from 'node:sqlite'
 import { promisify } from 'node:util'
 import { coinsPerDish, furniture, upgrades, validHome, newHome } from '../shared/home.mjs'
 import express from 'express'
+import { SHOPS, layoutChanged, validPlan } from '../shared/kitchen.mjs'
 import { ACCESSORIES, AYU_OUTFIT, CHEFS, DEFAULT_OUTFIT, EXPRESSIONS, GARMENTS, HAIRSTYLES, HAND_SIGNS, LANGUAGES, lockSignatureOutfit, PALETTE, SKIN_TONES } from '../shared/profile.mjs'
 
 const derive = promisify(scrypt)
@@ -46,10 +47,14 @@ export function createAccounts(path) {
       ALTER TABLE users ADD COLUMN home TEXT;
       COMMIT;`)
   }
+  if (!db.prepare('PRAGMA table_info(users)').all().some(column => column.name === 'layouts')) {
+    db.exec("ALTER TABLE users ADD COLUMN layouts TEXT NOT NULL DEFAULT '{}'; ALTER TABLE users ADD COLUMN edits INTEGER NOT NULL DEFAULT 0;")
+  }
   const userByName = db.prepare('SELECT * FROM users WHERE username = ?')
   const userById = db.prepare('SELECT * FROM users WHERE id = ?')
   const sessionUser = db.prepare('SELECT users.* FROM sessions JOIN users ON users.id = sessions.user_id WHERE sessions.token = ? AND sessions.expires > ?')
-  const publicProfile = ({ id, username, name, language, outfit, served, total_score, rounds, outfit_configured, coins, gear, owned, home }) => ({
+  const publicProfile = ({ id, username, name, language, outfit, served, total_score, rounds, outfit_configured, coins, gear, owned, home, layouts, edits }) => ({
+    layouts: JSON.parse(layouts), edits,
     coins, gear: JSON.parse(gear), owned: JSON.parse(owned), home: home ? JSON.parse(home) : newHome,
     id, username, name, language, totalScore: total_score, rounds, outfit: lockSignatureOutfit({ ...DEFAULT_OUTFIT, ...JSON.parse(outfit) }), served, outfitConfigured: Boolean(outfit_configured)
   })
@@ -68,6 +73,20 @@ export function createAccounts(path) {
     return res.json(publicProfile(userById.get(id)))
   }
   const router = express.Router()
+  router.post('/layout', express.json({ limit: '4kb' }), (req, res) => {
+    const user = identify(req.headers)
+    if (!user) return res.status(401).json({ error: 'Sign in to continue.' })
+    const { shop, plan, buy } = req.body ?? {}
+    if (typeof shop !== 'string' || !Object.hasOwn(SHOPS, shop) || !validPlan(shop, plan))
+      return res.status(400).json({ error: 'Invalid kitchen layout.' })
+    const price = user.edits ? 0 : 50
+    if (buy !== (price > 0) || user.coins < price || !layoutChanged(shop, user.layouts[shop], plan))
+      return res.status(409).json({ error: 'Layout unchanged. Check your balance and saved layout.' })
+    user.layouts[shop] = plan
+    db.prepare('UPDATE users SET coins = coins - ?, edits = ?, layouts = ? WHERE id = ?')
+      .run(price, price ? 2 : user.edits - 1, JSON.stringify(user.layouts), user.id)
+    res.json(publicProfile(userById.get(user.id)))
+  })
   const attempts = new Map()
   const windowMs = 10 * 60 * 1000
   router.post('/buy', express.json({ limit: '1kb' }), (req, res) => {

@@ -39,7 +39,7 @@ export function startMatch(room, now) {
   } : difficulty
   const pace = room.shop && !room.training ? grades.find(g => g.difficulty === room.difficulty).pace : 1
   room.matchRules = { ...rules, pace, orderLife: Math.round(rules.orderLife * pace), pool: menuFor(room.difficulty, room.training, room.shop) }
-  room.stations = stationsFor(room.difficulty, room.training, room.shop)
+  room.stations = stationsFor(room.difficulty, room.training, room.shop, room.plan)
   room.blocked = new Set(room.stations.map(({ x, y }) => y * WIDTH + x))
   room.recipes = room.matchRules.pool.map(id => [id, recipeFor(room.difficulty, id)])
   room.phase = 'playing'

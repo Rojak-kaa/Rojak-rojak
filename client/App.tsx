@@ -1,3 +1,4 @@
+import { LayoutEditor } from './LayoutEditor'
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import type { FormEvent, ReactNode } from 'react'
 import { io } from 'socket.io-client'
@@ -239,7 +240,7 @@ function controlHint(text: string, touch: boolean) {
 
 function guidance(room: Room, player?: Player) {
   if (!player) return 'Waiting for your chef…'
-  const station = nearestStation(player.x, player.y, stationsFor(room.difficulty, room.training, room.shop))
+  const station = nearestStation(player.x, player.y, stationsFor(room.difficulty, room.training, room.shop, room.plan))
   if (player.dizzyUntil && player.dizzyUntil > room.now) return 'alamak · ' + Math.ceil((player.dizzyUntil - room.now)/1000) + 's'
   if (player.mop) return 'Mopping…'
   const equipped = player.item?.kind === 'mop'
@@ -743,6 +744,7 @@ export default function App() {
         <button className="button primary" disabled={pending} onClick={() => startSolo(undefined, shopMenu)}>{t('Play Solo')}</button>
         <button className="button secondary" disabled={pending} onClick={() => openLobby(shopMenu)}>{t('Play Team')}</button>
         <button className="button secondary" disabled={pending} onClick={() => startSolo(SHOPS[shopMenu].tutorial, shopMenu)}>{t('Training')} · {RECIPES[SHOPS[shopMenu].tutorial].name}</button>
+        <LayoutEditor shop={shopMenu} profile={profile} saved={setProfile} />
         {shopMenu === 'hawker' && <button className="button secondary" disabled={pending} onClick={() => startSolo('aisKacang', shopMenu)}>{t('Training')} · Ais Kacang</button>}
       </div>
       {error && <p className="error" role="alert">{t(error)}</p>}

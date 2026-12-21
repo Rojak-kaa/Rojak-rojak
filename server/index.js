@@ -26,7 +26,7 @@ export function createKitchenServer({ database = process.env.ROJAK_DB ?? './data
 
   function snapshot(room, now = Date.now()) {
     return {
-      code: room.code, host: room.host, phase: room.phase, difficulty: room.difficulty, solo: room.solo, training: room.training, shop: room.shop, now,
+      code: room.code, host: room.host, phase: room.phase, difficulty: room.difficulty, solo: room.solo, training: room.training, shop: room.shop, plan: room.plan, now,
       players: [...room.players.values()].map(({ id, name, color, outfit, ready, socketId, x, y, facing, item, served, dizzyUntil, mop }) =>
         ({ id, name, color, outfit, ready, connected: Boolean(socketId), x, y, facing, item, served, dizzyUntil, mop })),
       game: room.game
@@ -103,7 +103,7 @@ export function createKitchenServer({ database = process.env.ROJAK_DB ?? './data
       if (data.create === true || solo) {
         let code
         do { code = Array.from({ length: 6 }, () => ALPHABET[randomInt(ALPHABET.length)]).join('') } while (rooms.has(code))
-        room = { code, phase: 'lobby', players: new Map(), host: null, difficulty: training ? 'Hard' : shop ? gradeFor(account.totalScore).difficulty : 'Easy', solo, training, shop, game: null }
+        room = { code, phase: 'lobby', players: new Map(), host: null, difficulty: training ? 'Hard' : shop ? gradeFor(account.totalScore).difficulty : 'Easy', solo, training, shop, plan: shop ? account.layouts[shop] : undefined, game: null }
         rooms.set(code, room)
       } else {
         const code = typeof data.code === 'string' ? data.code.trim().toUpperCase() : ''

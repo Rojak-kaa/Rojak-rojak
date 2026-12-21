@@ -130,8 +130,30 @@ const stationLayouts = Object.fromEntries(Object.entries(DIFFICULTIES).map(([lev
 const trainingLayouts = Object.fromEntries(TRAINING_RECIPES.map(id => [id, buildStations('Hard', [id])]))
 const shopLayouts = Object.fromEntries(Object.keys(SHOPS).map(id => [id, restaurantLayout(id)]))
 
-export function stationsFor(difficulty, training, shop) {
-  if (shop) return shopLayouts[shop]
+export function movable(station) {
+  return !['guests', 'serve', 'sink', 'mop'].includes(station.kind)
+}
+
+export function layoutChanged(shop, saved, plan) {
+  const before = stationsFor('Easy', null, shop, saved)
+  return stationsFor('Easy', null, shop, plan).some(({id, kind}, i) =>
+    kind !== before[i].kind || (kind === 'crate' && id !== before[i].id))
+}
+
+// Swap occupied slots only, preserving walkways, spawn points and service access.
+export function validPlan(shop, plan) {
+  const slots = shopLayouts[shop]
+  return Array.isArray(plan) && plan.length === slots.length && new Set(plan).size === slots.length &&
+    slots.every((s, i) => plan[i] === s.id || (movable(s) && slots.some(other => other.id === plan[i] && movable(other))))
+}
+
+export function stationsFor(difficulty, training, shop, plan) {
+  if (shop) {
+    const base = shopLayouts[shop]
+    if (!plan || !validPlan(shop, plan)) return base
+    const byId = new Map(base.map(s => [s.id, s]))
+    return base.map(({x,y}, i) => ({ ...byId.get(plan[i]), x, y }))
+  }
   return training ? trainingLayouts[training] : stationLayouts[difficulty]
 }
 
