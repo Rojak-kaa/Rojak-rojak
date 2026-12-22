@@ -1,0 +1,8 @@
+**
+!package.json
+!package-lock.json
+!server/
+!server/*.js
+!shared/
+!shared/*.mjs
+server/*.test.js

@@ -52,6 +52,15 @@ test('hosted site signs in and joins a room across origins without third-party c
       assert.equal(reply.room.players.length,clients.length)
       code = reply.room.code
     }
+    const action = (client,type) => client.timeout(3000).emitWithAck('lobby',{type})
+    await Promise.all(clients.map(client => action(client,'ready')))
+    assert.equal((await action(clients[0],'start')).ok,true)
+    const playing = waitFor(clients[1], room => room.phase === 'playing')
+    await Promise.all(clients.map(client => action(client,'briefed')))
+    const start = (await playing).players[0]
+    const moved = waitFor(clients[1], room => room.players.find(p => p.id === start.id)?.y > start.y)
+    clients[0].emit('move', {x:0,y:1})
+    await moved
   } finally {
     for(const client of clients) client.disconnect()
     await server.io.close()

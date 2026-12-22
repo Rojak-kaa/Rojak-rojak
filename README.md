@@ -75,6 +75,12 @@ Run the resulting project on a single long-running Node.js instance with HTTPS a
 
 Keep the service at a single replica for this version. Rooms and live matches are in memory and expire on restart. Accounts, signed-in sessions, language preferences, outfits, and dishes served persist in SQLite at `data/rojak.sqlite`. Mount a persistent volume for it or set `ROJAK_DB` to a database path on that volume. Set `COOKIE_SECURE=1` when serving over HTTPS. A static-only host does not run the game server.
 
+## Appwrite Sites and Railway
+
+Run the root Dockerfile as a single Railway service, set `GAME_ORIGIN=https://rojak-rojak.appwrite.network` and mount a volume at `/data` for SQLite. Use the service's HTTPS domain with target port matching `PORT` and check `/health`. The container only serves the API and multiplayer connections. Keep just one replica because the rooms live in memory. Check the free usage allowance before deploying.
+
+Follow the Appwrite build steps below with the verified Railway origin in place of the Render example. Only the website needs the server URL. Never put deployment keys in Vite variables.
+
 ## Appwrite Sites and Render
 
 Deploy the repository as a Render Blueprint using `render.yaml` with one free web service. Set `GAME_ORIGIN` to the exact Appwrite HTTPS origin without a trailing slash. Check that the Render service returns `{"ok":true}` at `/health` before publishing the website.
