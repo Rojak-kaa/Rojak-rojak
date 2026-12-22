@@ -646,6 +646,27 @@ test('more connected chefs shorten the interval and unattended customers leave',
   }
 })
 
+test('the team shares three plates and three cups, with no fourth pickup', () => {
+  const chefs = Array.from({length:4}, (_, color) => ({color, socketId:String(color)}))
+  const room = {difficulty:'Easy', shop:'kopitiam', players:new Map(chefs.entries())}
+  startMatch(room, 1000)
+  const paths = stationPaths(room.stations)
+  let now = 1500
+  for (const [station, stock] of [['plates','clean'], ['cups','cleanCups']]) {
+    const [x,y] = paths[station]
+    assert.equal(room.game[stock], 3)
+    for (const chef of chefs) Object.assign(chef, {x,y})
+    for (const chef of chefs.slice(0,3)) assert.equal(interact(room, chef, false, now), '')
+    assert.equal(room.game[stock], 0)
+    assert.match(interact(room, chefs[3], false, now), /restock/)
+    assert.equal(chefs[3].item, null)
+    now += 500
+    for (const chef of chefs.slice(0,3)) assert.equal(interact(room, chef, false, now), '')
+    now += 500
+    assert.equal(room.game[stock], 3)
+  }
+})
+
 test('every restaurant honours its greeting and serves shuffled tickets for one to four chefs', () => {
   for (const [shop, {pool}] of Object.entries(SHOPS)) {
     for (const difficulty of Object.keys(DIFFICULTIES)) {

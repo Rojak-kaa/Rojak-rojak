@@ -72,7 +72,7 @@ export function gradeFor(score) {
   return grades.findLast(grade => score >= grade.min) ?? grades[0]
 }
 
-const service = { duration: 210000, orderLife: 78000, interval: 23000, cook: 4200, burn: 23000, plates: 6 }
+const service = { duration: 210000, orderLife: 78000, interval: 23000, cook: 4200, burn: 23000, plates: 3 }
 export const DIFFICULTIES = {
   Easy: { ...service, category: 'Rice & dessert', pool: ['nasiLemak', 'aisKacang'] },
   Normal: { ...service, category: 'Hot favourites', pool: ['nasiLemak', 'charKwayTeow', 'satay'] },
