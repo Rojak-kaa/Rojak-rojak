@@ -15,7 +15,7 @@ export type StationState = {
 }
 export type Order = { accepted: boolean; id: number; recipe: string; expiresAt: number; easy: boolean; timeLimit: number }
 export type Match = {
-  solo: boolean; duration: number; orderLife: number
+  solo: boolean; startsAt: number; duration: number; orderLife: number
   endsAt: number; score: number; served: number; missed: number; streak: number; bestStreak: number
   clean: number; dirty: number; cleanCups: number; dirtyCups: number; orders: Order[]; stations: Record<string, StationState>
   floorItems: Record<number, { x: number; y: number; item: Item }>

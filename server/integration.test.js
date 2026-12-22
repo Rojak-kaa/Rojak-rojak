@@ -57,7 +57,14 @@ test('hosted site signs in and joins a room across origins without third-party c
     assert.equal((await action(clients[0],'start')).ok,true)
     const playing = waitFor(clients[1], room => room.phase === 'playing')
     await Promise.all(clients.map(client => action(client,'briefed')))
-    const start = (await playing).players[0]
+    const initial = await playing
+    assert.ok(initial.game.startsAt - initial.now > 2700)
+    clients[0].emit('move', {x:1,y:0})
+    clients[0].emit('act', 'use')
+    const live = await waitFor(clients[1], room => room.now >= room.game.startsAt)
+    const start = live.players[0]
+    assert.equal(start.x,initial.players[0].x)
+    assert.equal(start.item,null)
     const moved = waitFor(clients[1], room => room.players.find(p => p.id === start.id)?.y > start.y)
     clients[0].emit('move', {x:.2,y:.5})
     const chef = (await moved).players.find(p => p.id === start.id)
@@ -148,7 +155,7 @@ test('real Socket.IO clients enforce room rules and synchronize movement, action
   const waiting = waitFor(c, state => state.phase === 'briefing' && state.players.filter(player => player.ready).length === 2)
   await Promise.all([a, b].map(socket => command(socket, 'briefed')))
   assert.equal((await waiting).game, null)
-  const playing = waitFor(c, state => state.phase === 'playing')
+  const playing = waitFor(c, state => state.phase === 'playing' && state.now >= state.game.startsAt)
   assert.equal((await command(c, 'briefed')).ok, true)
   assert.equal((await playing).game.orders[0].recipe, 'nasiLemak')
   assert.match((await send(outsider, 'enter', { name: 'Guest', code })).error, /started/)
@@ -583,6 +590,8 @@ function verifyMenu(difficulty, rules, training = null, shop = null, stove = 'po
   assert.ok(game.missed >= 1)
   assert.equal(game.streak, 0)
   tickMatch(room, game.endsAt, 0)
+  assert.equal(room.phase, 'playing')
+  tickMatch(room, game.endsAt + 2200, 0)
   assert.equal(room.phase, 'results')
 }
 
@@ -646,6 +655,8 @@ test('quick two-ingredient orders expire sooner and closing counts missed orders
   assert.equal(game.score, 1)
   assert.equal(serviceStars(game.served, game.missed), 6)
   tickMatch(room, game.endsAt, 0)
+  assert.equal(room.phase, 'playing')
+  tickMatch(room, game.endsAt + 2200, 0)
   assert.equal(game.missed, 1)
   assert.equal(game.score, 0)
   assert.equal(serviceStars(game.served, game.missed), 3)

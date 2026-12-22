@@ -471,15 +471,13 @@ form .button { margin-top: 9px; }
 
 /* The controls share the kitchen viewport without intercepting its empty space. */
 .match-with-touch { gap: 6px; padding: 6px; }
-.match-with-touch .match-board { position: relative; }
+.match-board { position: relative; }
 .match-with-touch .canvas-wrap canvas { transform: scale(1.08); }
 .match-with-touch .play-kitchen { gap: 3px; }
 .touch-controls {
   --pad: clamp(132px, 38vmin, 198px);
-  --key: clamp(52px, 15vmin, 80px);
-  position: absolute; inset: 0; pointer-events: none;
-  display: flex; justify-content: space-between; align-items: flex-end;
-  padding: 0 max(8px,env(safe-area-inset-right)) max(6px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));
+  --key: clamp(68px, 20vmin, 106px);
+  position: absolute; inset: 6px max(8px,env(safe-area-inset-right)) max(6px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left)); pointer-events: none; container-type: size;
   user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
 }
 .chef-stick, .touch-actions button {
@@ -501,7 +499,7 @@ form .button { margin-top: 9px; }
   transition: transform 100ms ease-out;
 }
 .chef-stick[data-held] span { transition: none; background: #076353cb; }
-.touch-actions { display: flex; gap: 6px; align-items: flex-end; }
+.touch-actions { display: contents; }
 .touch-actions button {
   width: var(--key); height: var(--key); padding: 2px;
   display: grid; justify-items: center; align-content: center; gap: 2px;
@@ -509,8 +507,8 @@ form .button { margin-top: 9px; }
   background: #1548438c; color: white; text-shadow: 0 1px 3px #211209, 0 0 3px #211209;
 }
 .touch-actions svg { width: 41%; stroke: currentColor; fill: none; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 1px 2px #261309b3); }
-.touch-actions button:last-child { background: #9e371591; margin-bottom: calc(var(--key)*.54); }
-.touch-actions button:active { transform: scale(.94); background: #123a34c9; }
+.touch-actions button:last-child { background: #9e371591;  }
+.touch-actions button:active { background: #123a34c9; }
 .rotate-phone {
   position: fixed; inset: 0; z-index: 100; display: grid; place-items: center;
   align-content: center; gap: 16px; padding: 24px; text-align: center;
@@ -537,4 +535,27 @@ form .button { margin-top: 9px; }
   .match-with-touch .match-board { overflow: visible; margin-bottom: 54px; }
   .match-with-touch .touch-controls { bottom: -52px; }
   .match-with-touch .kitchen-tools { padding-inline: 5px; }
+}
+.touch-controls [data-selected=true] { outline: 3px dashed #ffc64b; outline-offset: 2px; box-shadow: 0 0 0 5px #183e36ba; }
+.control-tools { display:flex; align-items:center; gap:6px; width:100%; }
+.control-tools select { width:auto; padding:4px; margin:0; color:var(--ink); background:var(--cream); }
+.control-tools input { min-width:48px; flex:1; height:32px; accent-color:#ffc64b; touch-action:none; }
+.control-tools output { min-width:4ch; }
+.control-tools button:last-child { background:#ffca66; color:#412917; }
+.round-banner {
+  position:absolute; inset:0; z-index:4; display:grid; place-items:center;
+  background:#162a2b77; color:#fff4c8; text-align:center;
+}
+.round-banner strong {
+  font:400 clamp(3rem,13vmin,8rem)/1 var(--display);
+  text-shadow:0 .07em #b04a21,0 .12em .15em #311409aa;
+  animation:round-pop .32s ease-out;
+}
+.round-banner strong:only-child { padding:.1em .25em; }
+@keyframes round-pop { from { opacity:0; transform:scale(1.35) } to { opacity:1; transform:scale(1) } }
+@media (prefers-reduced-motion:reduce) { .round-banner strong { animation:none } }
+@media (orientation: landscape) and (max-height: 540px) {
+  .match-with-touch .kitchen-tools { gap:3px; font-size:clamp(10px,1.5vw,13px); }
+  .match-with-touch .kitchen-tools button { padding:6px 5px; }
+  .match-with-touch .stock small { margin-left:1px; }
 }

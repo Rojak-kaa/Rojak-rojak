@@ -33,7 +33,7 @@ export function runRooms(io, accounts, { origin, newCode, newToken }) {
   function startIfBriefed(room) {
     if (room.phase !== 'briefing') return
     const connected = [...room.players.values()].filter(player => player.socketId)
-    if (connected.length && connected.every(player => player.ready)) startMatch(room, Date.now())
+    if (connected.length && connected.every(player => player.ready)) startMatch(room, Date.now(), 3000)
   }
 
   function chooseHost(room) {
@@ -172,14 +172,14 @@ export function runRooms(io, accounts, { origin, newCode, newToken }) {
 
     socket.on('move', data => {
       const { room, player } = membership()
-      if (room?.phase !== 'playing') return
+      if (!acceptsInput(room)) return
       if (![data?.x, data?.y].every(axis => Number.isFinite(axis) && Math.abs(axis) <= 1)) return
       Object.assign(player, { dx: data.x, dy: data.y, inputAt: Date.now() })
     })
 
     socket.on('act', action => {
       const { room, player } = membership()
-      if (room?.phase !== 'playing' || !['use', 'work'].includes(action)) return
+      if (!acceptsInput(room) || !['use', 'work'].includes(action)) return
       const servedBefore = player.served
       const notice = interact(room, player, action === 'work', Date.now())
       if (player.served > servedBefore) accounts.serve(room, player)
@@ -206,6 +206,11 @@ export function runRooms(io, accounts, { origin, newCode, newToken }) {
       publish(room)
     })
   })
+
+  function acceptsInput(room) {
+    const now = Date.now()
+    return room?.phase === 'playing' && now >= room.game.startsAt && (room.training || now < room.game.endsAt)
+  }
 
   let last = Date.now()
   const timer = setInterval(() => {

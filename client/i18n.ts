@@ -250,6 +250,13 @@ Chop marked ingredients at a cutting board. Fry ikan bilis at the fryer when it�
 Collect hot food before the burn countdown reaches zero. Use clean dishware to plate and deliver at Serve.|Angkat makanan panas sebelum hangus. Gunakan pinggan bersih dan hantar ke kaunter sajian.|在烧焦倒计时结束前取出热菜。用干净餐盘装盘并送到出餐台。|கருகும் நேரம் முடியும் முன் சூடான உணவை எடுங்கள். சுத்தமான தட்டில் வைத்து பரிமாறும் இடத்தில் கொடுங்கள்.
 Work at a station|Gunakan stesen|操作工作台|நிலையத்தைப் பயன்படுத்து
 On-screen controls|Kawalan pada skrin|屏幕操控|திரைக் கட்டுப்பாடுகள்
+Edit controls|Ubah kawalan|调整操控|கட்டுப்பாடுகளை மாற்று
+Joystick|Kayu ria|摇杆|இயக்கக் குச்சி
+Size|Saiz|大小|அளவு
+Save|Simpan|保存|சேமி
+Reset|Set semula|重置|மீட்டமை
+Drag a control to move it. Use the slider to resize it.|Seret kawalan untuk memindahkannya. Laraskan saiz dengan peluncur.|拖动控件调整位置，用滑块调整大小。|கட்டுப்பாட்டை இழுத்து நகர்த்தவும். அளவை மாற்ற ஸ்லைடரைப் பயன்படுத்தவும்.
+Time’s up!|Masa tamat!|时间到！|நேரம் முடிந்தது!
 Continue to shop|Teruskan ke kedai|继续前往店铺|கடைக்குச் செல்
 Go to Serve and press {use} to complete the lesson.|Pergi ke kaunter hidangan dan tekan {use} untuk tamatkan latihan.|到出餐台按 {use}，完成练习。|பரிமாறும் இடத்திற்குச் சென்று {use} அழுத்திப் பயிற்சியை முடிக்கவும்.
 Return to {station} and press {use} to collect the order.|Kembali ke {station} dan tekan {use} untuk ambil pesanan.|回到{station}按 {use} 取餐。|{station} திரும்பிச் சென்று {use} அழுத்தி உணவை எடுக்கவும்.

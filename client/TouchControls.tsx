@@ -1,10 +1,12 @@
 import { useEffect, useRef } from 'react'
 import type { PointerEvent } from 'react'
 import { t } from './i18n'
+import type { Controls } from './ControlLayout'
 
 export type Direction = { x: number; y: number }
 
-export default function TouchControls({ onDirection, onAction }: {
+export default function TouchControls({ onDirection, onAction, controls }: {
+  controls: Controls
   onDirection: (direction: Direction) => void
   onAction: (action: 'use' | 'work') => void
 }) {
@@ -64,17 +66,17 @@ export default function TouchControls({ onDirection, onAction }: {
   }
 
   return <div className="touch-controls" role="group" aria-label={t('On-screen controls')}>
-    <div ref={stick} className="chef-stick" role="group" aria-label={t('Move')}
+    <div ref={stick} className="chef-stick" role="group" aria-label={t('Move')} {...controls.props('stick')}
       onPointerDown={press} onPointerMove={steer} onPointerUp={release}
-      onLostPointerCapture={release} onPointerCancel={release}>
+      onLostPointerCapture={release} onPointerCancel={release} {...controls.drag('stick')}>
       <span />
     </div>
     <div className="touch-actions">
-      <button type="button" onClick={() => onAction('work')}>
+      <button type="button" {...controls.props('work')} {...controls.drag('work')} onClick={() => !controls.selected && onAction('work')}>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 20 10-10m0 0c-3-3 3-10 7-7s-4 11-7 7ZM4 3l6 6M2 6l4 4q2 2 5 0t0-5L8 2m5 11 7 7"/></svg>
         {t('Work')}
       </button>
-      <button type="button" onClick={() => onAction('use')}>
+      <button type="button" {...controls.props('use')} {...controls.drag('use')} onClick={() => !controls.selected && onAction('use')}>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11V4a1.5 1.5 0 0 0-3 0v10l-2-2c-1.6-1.6-3.5.3-2 2l4.5 6Q8 22 12 22h2a7 7 0 0 0 7-7V9a1.5 1.5 0 0 0-3 0v2-5a1.5 1.5 0 0 0-3 0v4-7a1.5 1.5 0 0 0-3 0v7-5a1.5 1.5 0 0 0-3 0"/></svg>
         {t('Use')}
       </button>

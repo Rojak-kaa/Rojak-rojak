@@ -28,7 +28,8 @@ function arrivalDelay(room) {
   return [0, 41000, 26000, 18000, 13500][crewSize(room)] * room.matchRules.pace
 }
 
-export function startMatch(room, now) {
+export function startMatch(room, now, countdown = 0) {
+  now += countdown
   const solo = room.players.size === 1
   const difficulty = DIFFICULTIES[room.difficulty]
   const rules = solo ? {
@@ -48,6 +49,7 @@ export function startMatch(room, now) {
     Object.assign(player, { x, y, item: null, dx: 0, dy: 0, inputAt: 0, actionAt: 0, runTime: 0, dizzyUntil: 0, mop: null, droppedAt: null, facing: 1, served: 0 })
   }
   room.game = {
+    startsAt: now,
     solo, duration: rules.duration, orderLife: room.matchRules.orderLife, endsAt: now + rules.duration, lastArrival: now, nextOrder: now + arrivalDelay(room), sequence: 0,
     score: 0, served: 0, missed: 0, streak: 0, bestStreak: 0, clean: rules.plates, dirty: 0,
     cleanCups: room.stations.some(station => station.kind === 'cups') ? rules.plates : 0, dirtyCups: 0,
@@ -106,6 +108,7 @@ function addOrder(room, now) {
 
 export function tickMatch(room, now, delta) {
   const game = room.game
+  if (now < game.startsAt) return
   const remaining = game.orders.filter(order => order.expiresAt > now)
   const missed = game.orders.length - remaining.length
   if (missed) {
@@ -115,7 +118,7 @@ export function tickMatch(room, now, delta) {
     game.orders = remaining
   }
   if (!room.training && now >= game.endsAt) {
-    room.phase = 'results'
+    if (now >= game.endsAt + 2200) room.phase = 'results'
     return
   }
   game.nextOrder = game.lastArrival + arrivalDelay(room)

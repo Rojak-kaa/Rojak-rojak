@@ -41,6 +41,10 @@ Drag the translucent joystick in any direction to move. A small drag walks safel
 
 Phone gameplay requires landscape. Tap **Ready to cook** to request landscape mode. If the browser cannot rotate automatically, enable auto-rotate and turn your phone sideways. The match clock keeps running if you turn the phone upright during a round.
 
+Use **Edit controls** in the kitchen to drag each control and adjust its size with the slider. **Save** remembers your layout in this browser. **Reset** restores the defaults. Editing does not pause a multiplayer round, so try it in untimed training first.
+
+The host counts down three seconds before each round. Timed rounds finish with a short “Time’s up!” banner and a chime if sound is enabled.
+
 A guest arrives at opening and then every 41, 26, 18 or 13.5 seconds for one to four connected chefs respectively. Each guest waits up to 35 seconds to order. Unattended guests count as missed. Training has no time limit.
 
 1. Walk to Orders on the green rug and press E to take the next order. The receipt and cooking timer appear. Chop marked ingredients before loading them.

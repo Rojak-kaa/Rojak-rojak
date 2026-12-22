@@ -1,4 +1,5 @@
 import { LayoutEditor } from './LayoutEditor'
+import { ControlTools, useControlLayout } from './ControlLayout'
 import { usePhoneLandscape } from './phoneLandscape'
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import type { FormEvent, ReactNode } from 'react'
@@ -68,7 +69,7 @@ const APRONS = ['Paprika', 'Basil', 'Ube', 'Saffron']
 type Reply = { ok?: boolean; error?: string; room?: Room; id?: string; token?: string }
 
 let audio: AudioContext | undefined
-function ping(enabled: boolean, notes = [440, 660]) {
+function ping(enabled: boolean, notes = [440, 660], beat = .075) {
   if (!enabled || !window.AudioContext) return
   try {
     audio ??= new AudioContext()
@@ -76,13 +77,13 @@ function ping(enabled: boolean, notes = [440, 660]) {
     notes.forEach((frequency, i) => {
       const oscillator = audio!.createOscillator()
       const gain = audio!.createGain()
-      const start = audio!.currentTime + i * 0.075
+      const start = audio!.currentTime + i * beat
       oscillator.frequency.value = frequency
       gain.gain.setValueAtTime(0.055, start)
-      gain.gain.exponentialRampToValueAtTime(0.001, start + 0.13)
+      gain.gain.exponentialRampToValueAtTime(0.001, start + beat * 1.75)
       oscillator.connect(gain).connect(audio!.destination)
       oscillator.start(start)
-      oscillator.stop(start + 0.14)
+      oscillator.stop(start + beat * 1.8)
     })
   } catch { /* Audio availability does not affect play. */ }
 }
@@ -406,6 +407,18 @@ export default function App() {
   }, [profile?.id, profile?.outfitConfigured])
 
   const phase = room?.phase
+  const controls = useControlLayout()
+  const editing = !!controls.selected
+  const countdown = room?.phase === 'playing' && room.game ? Math.max(0, Math.ceil((room.game.startsAt-room.now)/1000)) : 0
+  const timesUp = room?.phase === 'playing' && !room.training && room.game && room.now >= room.game.endsAt
+  const blocked = !!(countdown || timesUp || editing)
+  useEffect(() => {
+    if (countdown) ping(soundRef.current, [480])
+    if (timesUp) ping(soundRef.current, [988,784,659,523,392,330,262], .15)
+  }, [countdown,timesUp])
+  useEffect(() => {
+    if (phase !== 'playing' && editing) controls.finish()
+  }, [phase,editing])
   const landscape = usePhoneLandscape(phase === 'briefing' || phase === 'playing')
   const rotate = landscape.vertical && (phase === 'playing' || (phase === 'briefing' && landscape.waiting))
   useEffect(() => {
@@ -415,11 +428,11 @@ export default function App() {
     }
   }, [phase, landscape.waiting, landscape.vertical])
   useEffect(() => {
-    if (rotate && phase === 'playing') {
+    if ((rotate || blocked) && phase === 'playing') {
       touchMovement.current = {x:0, y:0}
       socket.emit('move', touchMovement.current)
     }
-  }, [rotate, phase])
+  }, [rotate, phase, blocked])
   useEffect(() => {
     if (phase !== 'playing') setLeaving(false)
     if (phase) window.scrollTo(0, 0)
@@ -517,14 +530,14 @@ export default function App() {
   const trainingPrompt = room?.phase === 'playing' && chef ? trainingGuide(room, chef, showTouchControls) : ''
   const host = room?.host === me
   const canStart = Boolean(room?.players.length && room.players.every(player => player.ready && player.connected))
-  const roundLeft = room?.game ? Math.max(0, room.game.endsAt - room.now) : 0
+  const roundLeft = room?.game ? Math.min(room.game.duration, Math.max(0, room.game.endsAt - room.now)) : 0
 
   const onLanding = !room && page === 'home'
   const period = useTownTime()
   const scene = townArt[period]
 
   function act(action: 'use' | 'work') {
-    if (!socket.connected || settings || leaving || rotate) return
+    if (!socket.connected || settings || leaving || rotate || blocked) return
     socket.emit('act', action)
     ping(sound, [380])
   }
@@ -688,7 +701,7 @@ export default function App() {
         {room.game.orders.length === 0 && <div className="empty-slot">{t("Waiting for the next order…")}</div>}
         {room.game.orders.map(order => {
           const recipe = recipeFor(room.difficulty, order.recipe)
-          const remaining = order.expiresAt - room.now
+          const remaining = order.expiresAt - Math.max(room.now, room.game!.startsAt)
           if (!order.accepted) return <article className="waiting-guest" key={order.id}>
             <strong>{['👩🏻','👨🏽','👵🏼','🧕🏽'][order.id % 4]} {t('Take order')} {!room.training && formatTime(remaining)}</strong>
             <p>{t('Go to Orders on the green rug and press {use}.').replace('{use}', showTouchControls ? t('Use') : 'E')}</p>
@@ -712,6 +725,7 @@ export default function App() {
       </aside>
       <section className="play-kitchen" aria-label="Kitchen">
       <div className="kitchen-tools">
+        {!editing && <>
         <div className="stock">
           <span>🍽️ {room.game.clean} <small>↩ {room.game.dirty}</small><span className="sr-only">{t('Clean plates')} / {t('Returned')}</span></span>
           {room.game.stations.cups && <span>☕ {room.game.cleanCups} <small>↩ {room.game.dirtyCups}</small><span className="sr-only">{t('Clean cups')} / {t('Cup returns')}</span></span>}
@@ -722,14 +736,19 @@ export default function App() {
           socket.emit('move', { x: 0, y: 0 })
           setLeaving(true)
         }}>↩ {t("Back to main page")}</button>
+        </>}
+        {showTouchControls && <ControlTools controls={controls} />}
       </div>
       {room.training && <span className="sr-only" role="status">{trainingPrompt}</span>}
       <div className="match-board"><Suspense fallback={<CanvasFallback />}><GameCanvas period={period} room={room} me={me} targetStation={roti?.target} trainingPrompt={trainingPrompt} touchDirection={() => touchMovement.current}
-        onMove={(x, y) => { if (socket.connected && !leaving && !rotate) socket.volatile.emit('move', { x, y }) }} onAct={act} /></Suspense>
-        {showTouchControls && !leaving && !rotate && <TouchControls onDirection={direction => { touchMovement.current = direction }} onAction={act} />}
+        onMove={(x, y) => { if (socket.connected && !leaving && !rotate && !blocked) socket.volatile.emit('move', { x, y }) }} onAct={act} /></Suspense>
+        {showTouchControls && !leaving && !rotate && !timesUp && <TouchControls controls={controls} onDirection={direction => { touchMovement.current = direction }} onAction={act} />}
+        {(countdown > 0 || timesUp) && <div className="round-banner" role="status">
+          <strong key={countdown}>{timesUp ? t('Time’s up!') : countdown}</strong>
+        </div>}
       </div>
       <div className="game-help">
-        <span role="status">{!online ? t('Connection lost. Reconnecting…') : controlHint(t(notice || guidance(room, chef)), showTouchControls)}</span>
+        <span role="status">{editing ? t('Drag a control to move it. Use the slider to resize it.') : !online ? t('Connection lost. Reconnecting…') : controlHint(t(notice || guidance(room, chef)), showTouchControls)}</span>
         {!showTouchControls && <div><kbd>WASD</kbd> {t('Move')}　<kbd>E</kbd> {t('Use')}　<kbd>Space</kbd> {t('Work')}</div>}
       </div>
       </section>
