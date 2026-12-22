@@ -114,8 +114,9 @@ class KitchenScene extends Phaser.Scene {
     if (label.text !== prompt) label.setText(prompt)
     const width = label.width + 24
     const height = label.height + 14
-    const x = Phaser.Math.Clamp(chef.x * TILE, width / 2 + 8, WORLD_WIDTH - width / 2 - 8)
-    const bottom = Math.max(height + 6, chef.y * TILE - 52)
+    // Keep guidance inside the game even when touch mode crops the outer wall.
+    const x = Phaser.Math.Clamp(chef.x * TILE, width / 2 + 36, WORLD_WIDTH - width / 2 - 36)
+    const bottom = Math.max(height + 24, chef.y * TILE - 52)
     const tip = Phaser.Math.Clamp(chef.x * TILE, x - width / 2 + 18, x + width / 2 - 18)
     bubble.clear().fillStyle(0x4a3043, 0.24).fillRoundedRect(x - width / 2, bottom - height + 3, width, height, 12)
     bubble.fillStyle(0xfff4df).fillRoundedRect(x - width / 2, bottom - height, width, height, 12)

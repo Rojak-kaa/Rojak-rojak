@@ -173,7 +173,7 @@ export function runRooms(io, accounts, { origin, newCode, newToken }) {
     socket.on('move', data => {
       const { room, player } = membership()
       if (room?.phase !== 'playing') return
-      if (![-1, 0, 1].includes(data?.x) || ![-1, 0, 1].includes(data?.y)) return
+      if (![data?.x, data?.y].every(axis => Number.isFinite(axis) && Math.abs(axis) <= 1)) return
       Object.assign(player, { dx: data.x, dy: data.y, inputAt: Date.now() })
     })
 

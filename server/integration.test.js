@@ -59,8 +59,9 @@ test('hosted site signs in and joins a room across origins without third-party c
     await Promise.all(clients.map(client => action(client,'briefed')))
     const start = (await playing).players[0]
     const moved = waitFor(clients[1], room => room.players.find(p => p.id === start.id)?.y > start.y)
-    clients[0].emit('move', {x:0,y:1})
-    await moved
+    clients[0].emit('move', {x:.2,y:.5})
+    const chef = (await moved).players.find(p => p.id === start.id)
+    assert.ok(Math.abs((chef.x-start.x)/(chef.y-start.y) - .4) < .001)
   } finally {
     for(const client of clients) client.disconnect()
     await server.io.close()
@@ -651,6 +652,26 @@ test('quick two-ingredient orders expire sooner and closing counts missed orders
   assert.equal(serviceStars(0, 0), 0)
   assert.equal(serviceStars(50, 1), 5)
   assert.equal(room.phase, 'results')
+})
+
+test('joystick pressure controls speed, diagonal input stays capped and releasing stops movement', () => {
+  const chef = {color:0, socketId:'walk'}
+  const room = {shop:'chickenRice',difficulty:'Easy',players:new Map([[1,chef]])}
+  startMatch(room,1000)
+  function travel(dx,dy) {
+    Object.assign(chef,{x:6.5,y:2.5,dx,dy,inputAt:1100,runTime:0})
+    tickMatch(room,1100,.05)
+    return Math.hypot(chef.x-6.5,chef.y-2.5)
+  }
+  const full = travel(1,0)
+  assert.ok(Math.abs(travel(1,1)-full)<1e-8)
+  assert.ok(Math.abs(travel(.3,.4)-full/2)<1e-8)
+  for(let now=1150; now<1800; now+=50) {
+    chef.inputAt=now
+    tickMatch(room,now,.05)
+  }
+  assert.equal(chef.runTime,0)
+  assert.equal(travel(0,0),0)
 })
 
 test('only running into a dropped item causes a five second fall and blocks work and movement', () => {

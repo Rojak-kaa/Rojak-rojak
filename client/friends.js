@@ -180,6 +180,7 @@ export function friendSocket(currentChef, earn) {
       }
       if(event==='move'){
         const now=Date.now()
+        if (!owner && lastMove && (data.x || data.y) && (lastMove.x || lastMove.y) && now-lastMove.time<85) return
         if(lastMove?.x===data.x && lastMove.y===data.y && now-lastMove.time<125) return
         lastMove={...data,time:now}
       }

@@ -273,7 +273,6 @@ form .button { margin-top: 9px; }
 .play-kitchen { grid-template-columns: minmax(0,1fr); min-width: 0; min-height: 0; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: 8px; }
 .match-board { min-height: 0; overflow: hidden; }
 .match-board .canvas-wrap { height: 100%; aspect-ratio: auto; }
-.match-with-touch .play-kitchen { grid-template-rows: auto minmax(145px, 1fr) auto auto; }
 .kitchen-tools, .game-help, .stock { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; color: #fff8e6; font-weight: 850; }
 .kitchen-tools { font-size: .88rem; }
 .stock { margin-right: auto; font-size: 1rem; }
@@ -283,16 +282,6 @@ form .button { margin-top: 9px; }
 .game-help { justify-content: space-between; font-size: .91rem; padding: 6px; }
 .game-help > div { font-size: .8rem; }
 .game-help kbd { color: #413120; }
-.touch-controls { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 12px; background: #413342; user-select: none; }
-.direction-pad { display: grid; grid-template: repeat(2, 44px) / repeat(3, 44px); gap: 4px; }
-.direction-pad button { border: 1px solid #c9a98f; border-radius: 9px; background: #fff4e5; color: #302432; font-weight: 800; touch-action: none; }
-.direction-pad button:active { background: #ffab76; }
-.pad-up { grid-area: 1 / 2; }
-.pad-left { grid-area: 2 / 1; }
-.pad-down { grid-area: 2 / 2; }
-.pad-right { grid-area: 2 / 3; }
-.touch-actions { display: flex; gap: 6px; }
-.touch-actions .button { min-width: 54px; min-height: 48px; padding: 6px 10px; touch-action: manipulation; }
 @media (max-width: 920px), (max-height: 500px) {
   .match { padding: 6px; gap: 6px; grid-template-columns: clamp(140px,24vw,200px) minmax(0,1fr); }
   .order-rail { padding: 7px; }
@@ -312,7 +301,6 @@ form .button { margin-top: 9px; }
   .match .ticket-heading { margin-block: 4px; }
   .match .tickets { grid-auto-flow: column; grid-auto-columns: min(76vw, 260px); align-items: start; max-height: 32dvh; }
   .match-board { width: 100%; aspect-ratio: 5 / 3; min-height: 145px; align-self: center; }
-  .touch-controls { position: sticky; bottom: 0; z-index: 1; padding-bottom: max(6px, env(safe-area-inset-bottom)); }
 }
 .account-form { min-width: 0; }
 .account-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; align-items: center; }
@@ -448,7 +436,7 @@ form .button { margin-top: 9px; }
 .site:has(.inner) { background: radial-gradient(#ddc79260 1px, transparent 1.5px) 0 0 / 16px 16px, var(--cream); }
 .panel { border: 2px solid #cdbd96; box-shadow: 0 5px #dfcca2; }
 .topbar:not(.landing-topbar) { border-bottom: 4px solid var(--jade); }
-.touch-controls { background: #0002; }
+
 .round-clock:not(.clock-urgent), .recipe-help button { background: var(--stall); }
 .round-clock { display: flex; flex-wrap: wrap; justify-content: space-between; }
 .round-clock b { color: var(--trim); font-size: 1.1rem; }
@@ -480,3 +468,57 @@ form .button { margin-top: 9px; }
 .plan-grid button:disabled { background:#cfe2db; border-color:#86aea4; opacity:1; }
 .plan-grid button:enabled:hover { border-color:var(--jade); }
 .plan-grid button[aria-pressed=true] { color:white; background:var(--jade); border-color:#ffbc30; }
+
+/* The controls share the kitchen viewport without intercepting its empty space. */
+.match-with-touch { gap: 6px; padding: 6px; }
+.match-with-touch .match-board { position: relative; }
+.match-with-touch .canvas-wrap canvas { transform: scale(1.08); }
+.match-with-touch .play-kitchen { gap: 3px; }
+.touch-controls {
+  --pad: clamp(96px, 27vmin, 150px);
+  --key: clamp(52px, 15vmin, 80px);
+  position: absolute; inset: 0; pointer-events: none;
+  display: flex; justify-content: space-between; align-items: flex-end;
+  padding: 0 max(8px,env(safe-area-inset-right)) max(6px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));
+  user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+}
+.chef-stick, .touch-actions button {
+  pointer-events: auto; touch-action: none; cursor: pointer; border-radius: 50%;
+  border: 2px solid #fff8dfbf;
+  box-shadow: 0 1px 5px #24140e50, inset 0 0 0 1px #45261c44;
+  -webkit-tap-highlight-color: transparent;
+}
+.chef-stick {
+  position: relative; width: var(--pad); height: var(--pad);
+  background: radial-gradient(circle, #fff9db14 48%, #25181238 50%, #25181221 65%, #fff8df4a 68%);
+}
+.chef-stick span {
+  position: absolute; inset: 31%; border-radius: 50%; pointer-events: none;
+  background: #164d48a6; border: 2px solid #fff9e2de;
+  box-shadow: 0 2px 5px #152c284d, inset 0 -4px 0 #081d1d40;
+  transform: translate(var(--dx, 0px), var(--dy, 0px));
+  transition: transform 100ms ease-out;
+}
+.chef-stick[data-held] span { transition: none; background: #076353cb; }
+.touch-actions { display: flex; gap: 6px; align-items: flex-end; }
+.touch-actions button {
+  width: var(--key); height: var(--key); padding: 2px;
+  display: grid; justify-items: center; align-content: center; gap: 2px;
+  font-size: clamp(11px, 2.85vmin, 15px); line-height: 1; font-weight: 900;
+  background: #1548438c; color: white; text-shadow: 0 1px 3px #211209, 0 0 3px #211209;
+}
+.touch-actions svg { width: 41%; stroke: currentColor; fill: none; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 1px 2px #261309b3); }
+.touch-actions button:last-child { background: #9e371591; margin-bottom: calc(var(--key)*.54); }
+.touch-actions button:active { transform: scale(.94); background: #123a34c9; }
+@media (orientation: landscape) and (max-height: 540px) {
+  .match-with-touch { padding: 3px; gap: 4px; grid-template-columns: clamp(132px,21vw,184px) minmax(0,1fr); }
+  .match-with-touch .kitchen-tools { gap: 4px; font-size: .73rem; }
+  .match-with-touch .stock > span, .match-with-touch .kitchen-tools button { padding: 4px 6px; }
+  .match-with-touch .game-help { padding: 1px 5px; }
+}
+@media (orientation: portrait) and (max-width:680px) {
+  .match-with-touch { padding-inline: 0; }
+  .match-with-touch .match-board { overflow: visible; margin-bottom: 54px; }
+  .match-with-touch .touch-controls { bottom: -52px; }
+  .match-with-touch .kitchen-tools { padding-inline: 5px; }
+}

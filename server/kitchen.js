@@ -137,15 +137,16 @@ export function tickMatch(room, now, delta) {
       continue
     }
     // A short tap walks safely. Sustained movement accelerates to running speed.
-    const step = SPEED * delta * (.65 + .35 * player.runTime / RUN_UP)
+    const strength = Math.min(1, length)
+    const step = SPEED * delta * strength * (.65 + .35 * player.runTime / RUN_UP)
     const fromX = player.x, fromY = player.y
     const dx = fromX + player.dx / length * step
     const dy = fromY + player.dy / length * step
     if (walkable(dx, player.y, room.blocked)) player.x = dx
     if (walkable(player.x, dy, room.blocked)) player.y = dy
-    if (player.dx) player.facing = Math.sign(player.dx)
+    if (Math.abs(player.dx) > .04) player.facing = Math.sign(player.dx)
     const travelled = Math.hypot(player.x - fromX, player.y - fromY)
-    player.runTime = travelled < step * .9 ? 0 : Math.min(RUN_UP, player.runTime + delta)
+    player.runTime = strength < .8 || travelled < step * .9 ? 0 : Math.min(RUN_UP, player.runTime + delta)
     const key = Math.floor(player.y) * WIDTH + Math.floor(player.x)
     if (key === player.droppedAt) continue
     player.droppedAt = null

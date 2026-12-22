@@ -701,12 +701,13 @@ export default function App() {
       </div>
       {room.training && <span className="sr-only" role="status">{trainingPrompt}</span>}
       <div className="match-board"><Suspense fallback={<CanvasFallback />}><GameCanvas period={period} room={room} me={me} targetStation={roti?.target} trainingPrompt={trainingPrompt} touchDirection={() => touchMovement.current}
-        onMove={(x, y) => { if (socket.connected && !leaving) socket.volatile.emit('move', { x, y }) }} onAct={act} /></Suspense></div>
+        onMove={(x, y) => { if (socket.connected && !leaving) socket.volatile.emit('move', { x, y }) }} onAct={act} /></Suspense>
+        {showTouchControls && !leaving && <TouchControls onDirection={direction => { touchMovement.current = direction }} onAction={act} />}
+      </div>
       <div className="game-help">
         <span role="status">{!online ? t('Connection lost. Reconnecting…') : controlHint(t(notice || guidance(room, chef)), showTouchControls)}</span>
         {!showTouchControls && <div><kbd>WASD</kbd> {t('Move')}　<kbd>E</kbd> {t('Use')}　<kbd>Space</kbd> {t('Work')}</div>}
       </div>
-      {showTouchControls && !leaving && <TouchControls onDirection={direction => { touchMovement.current = direction }} onAction={act} />}
       </section>
       {leaving && <LeaveKitchen image={scene.landscape} clock={room.training ? null : formatTime(roundLeft)}
         team={!room.solo && room.players.length > 1} stay={() => setLeaving(false)} leave={leave} />}

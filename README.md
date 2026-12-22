@@ -37,7 +37,7 @@ Create a private room and share its code or invite link. Select aprons, have eve
 | E | Use a nearby station, drop a held item on open floor, or pick up a dropped item while standing on it with empty hands |
 | Space | Work at a station or clear a burned batch |
 
-Touchscreen devices show a direction pad and **Use** and **Work** buttons by default. Hold an arrow to move, tap **Use** for E actions, and tap **Work** for Space actions. In a match, select **On-screen controls** to show or hide the buttons on any device.
+Drag the translucent joystick in any direction to move. A small drag walks safely, pushing to the rim builds up to a run, and releasing stops the chef. Tap **Use** to pick up, drop or serve and **Work** to prepare food. Touchscreens show these controls automatically. Toggle **On-screen controls** on any device.
 
 A guest arrives at opening and then every 41, 26, 18 or 13.5 seconds for one to four connected chefs respectively. Each guest waits up to 35 seconds to order. Unattended guests count as missed. Training has no time limit.
 
