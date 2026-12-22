@@ -55,7 +55,11 @@ function useTownTime() {
 }
 
 const GameCanvas = lazy(() => import('./GameCanvas'))
-const socket = io({ autoConnect: false })
+import { backend, session } from './hosting'
+const socket = io(backend || undefined, {
+  autoConnect: false,
+  ...(backend ? { transports: ['websocket'], auth: (send: (data: object) => void) => send({ session: session() }) } : {})
+})
 const SESSION_KEY = 'kitchen-rush-session'
 const APRONS = ['Paprika', 'Basil', 'Ube', 'Saffron']
 type Reply = { ok?: boolean; error?: string; room?: Room; id?: string; token?: string }

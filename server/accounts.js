@@ -58,7 +58,8 @@ export function createAccounts(path) {
     coins, gear: JSON.parse(gear), owned: JSON.parse(owned), home: home ? JSON.parse(home) : newHome,
     id, username, name, language, totalScore: total_score, rounds, outfit: lockSignatureOutfit({ ...DEFAULT_OUTFIT, ...JSON.parse(outfit) }), served, outfitConfigured: Boolean(outfit_configured)
   })
-  const tokenFrom = headers => /(?:^|;\s*)rojak_account=([A-Za-z0-9_-]{43})(?:;|$)/.exec(headers.cookie ?? '')?.[1]
+  const tokenFrom = headers => /^Bearer ([A-Za-z0-9_-]{43})$/.exec(headers.authorization ?? '')?.[1] ??
+    /(?:^|;\s*)rojak_account=([A-Za-z0-9_-]{43})(?:;|$)/.exec(headers.cookie ?? '')?.[1]
   function identify(headers) {
     const token = tokenFrom(headers)
     const user = token && sessionUser.get(digest(token), Date.now())
@@ -69,7 +70,8 @@ export function createAccounts(path) {
     const token = randomBytes(32).toString('base64url')
     db.prepare('DELETE FROM sessions WHERE expires <= ?').run(Date.now())
     db.prepare('INSERT INTO sessions VALUES (?, ?, ?)').run(digest(token), id, Date.now() + SESSION_AGE)
-    res.cookie(COOKIE, token, { ...cookieOptions, maxAge: SESSION_AGE })
+    if (res.locals.remoteGame) res.set('X-Game-Session', token)
+    else res.cookie(COOKIE, token, { ...cookieOptions, maxAge: SESSION_AGE })
     return res.json(publicProfile(userById.get(id)))
   }
   const router = express.Router()

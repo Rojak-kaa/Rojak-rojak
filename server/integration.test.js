@@ -24,6 +24,39 @@ test('town lighting follows Malaysia time across midnight and each transition', 
 
 const { http, io } = createKitchenServer({ database: ':memory:' })
 const sockets = []
+test('hosted site signs in and joins a room across origins without third-party cookies', {timeout:10000}, async () => {
+  const origin = 'https://rojak-rojak.appwrite.network'
+  const server = createKitchenServer({database: ':memory:', origin})
+  server.http.listen(0, '127.0.0.1')
+  await once(server.http, 'listening')
+  const address = 'http://127.0.0.1:' + server.http.address().port
+  const clients = []
+  try {
+    const api = address + '/api/account/'
+    assert.equal((await fetch(api+'me',{headers:{origin:'https://other.example'}})).status,403)
+    assert.equal((await fetch(api+'me',{method:'OPTIONS',headers:{origin}})).status,204)
+    let code
+    for (const username of ['alice','peter']) {
+      const res = await fetch(api+'register',{method:'POST',headers:{origin,'Content-Type':'application/json'},
+        body:JSON.stringify({username,name:username,password:'testing-123',language:'en'})})
+      assert.equal(res.headers.get('access-control-allow-origin'),origin)
+      assert.equal(res.headers.get('set-cookie'),null)
+      const session = res.headers.get('x-game-session')
+      const me = await fetch(api+'me',{headers:{origin,authorization:'Bearer '+session}})
+      assert.equal((await me.json()).username,username)
+      const client = connect(address,{forceNew:true,transports:['websocket'],extraHeaders:{origin},auth:{session}})
+      clients.push(client)
+      await once(client,'connect')
+      const reply = await client.timeout(3000).emitWithAck('enter',{create:!code,code,name:username,shop:'mamak'})
+      assert.equal(reply.ok,true)
+      assert.equal(reply.room.players.length,clients.length)
+      code = reply.room.code
+    }
+  } finally {
+    for(const client of clients) client.disconnect()
+    await server.io.close()
+  }
+})
 after(async () => {
   for (const socket of sockets) socket.disconnect()
   await io.close()

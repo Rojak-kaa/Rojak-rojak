@@ -3,3 +3,6 @@ dist/
 .env
 data/
 *.log
+appwrite.config.json
+.agents/skills/appwrite-cli/
+.agents/skills/appwrite-typescript/

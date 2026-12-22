@@ -75,6 +75,20 @@ Run the resulting project on a single long-running Node.js instance with HTTPS a
 
 Keep the service at a single replica for this version. Rooms and live matches are in memory and expire on restart. Accounts, signed-in sessions, language preferences, outfits, and dishes served persist in SQLite at `data/rojak.sqlite`. Mount a persistent volume for it or set `ROJAK_DB` to a database path on that volume. Set `COOKIE_SECURE=1` when serving over HTTPS. A static-only host does not run the game server.
 
+## Appwrite Sites and Render
+
+Deploy the repository as a Render Blueprint using `render.yaml` with one free web service. Set `GAME_ORIGIN` to the exact Appwrite HTTPS origin without a trailing slash. Check that the Render service returns `{"ok":true}` at `/health` before publishing the website.
+
+For the static Appwrite site, build with the verified Render service origin (replace the example below). Upload only the contents of `dist` with the static adapter and output directory `.`. Never upload the local account database. Rebuild after a server URL change.
+
+```powershell
+$env:VITE_GAME_SERVER = "https://YOUR-SERVICE.onrender.com"
+npm.cmd run build
+Remove-Item Env:VITE_GAME_SERVER
+```
+
+Online sessions use browser tab storage for cross-site authentication. A free Render instance can sleep, and its SQLite accounts and progress are temporary. For durable accounts use a persistent server volume. Local development uses same-origin cookies as before.
+
 ## Verify
 
 ```sh

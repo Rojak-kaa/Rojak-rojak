@@ -12,14 +12,29 @@ const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
 const DIST = fileURLToPath(new URL('../dist/', import.meta.url))
 const respond = (ack, data) => { if (typeof ack === 'function') ack(data) }
 
-export function createKitchenServer({ database = process.env.ROJAK_DB ?? './data/rojak.sqlite' } = {}) {
+export function createKitchenServer({ database = process.env.ROJAK_DB ?? './data/rojak.sqlite', origin = process.env.GAME_ORIGIN } = {}) {
   const app = express()
   const http = createServer(app)
-  const io = new Server(http, { maxHttpBufferSize: 4096 })
+  const io = new Server(http, { maxHttpBufferSize: 4096,
+    allowRequest: (req, done) => done(null, !origin || req.headers.origin === origin)
+  })
   const rooms = new Map()
   const sessions = new Map()
   const accounts = createAccounts(database)
 
+  if (origin) app.use('/api/account', (req, res, next) => {
+    if (req.headers.origin !== origin) return res.sendStatus(403)
+    res.set({
+      'Access-Control-Allow-Origin': origin,
+      'Access-Control-Allow-Headers': 'Content-Type, Authorization',
+      'Access-Control-Allow-Methods': 'GET, POST, PATCH, OPTIONS',
+      'Access-Control-Expose-Headers': 'X-Game-Session',
+      'Cache-Control': 'no-store'
+    })
+    if (req.method === 'OPTIONS') return res.sendStatus(204)
+    res.locals.remoteGame = true
+    next()
+  })
   app.use('/api/account', accounts.router)
   app.get('/health', (_req, res) => res.json({ ok: true }))
   app.use(express.static(DIST))
@@ -71,6 +86,7 @@ export function createKitchenServer({ database = process.env.ROJAK_DB ?? './data
   }
 
   io.on('connection', socket => {
+    if (origin) socket.request.headers.authorization = 'Bearer ' + socket.handshake.auth?.session
     const membership = () => {
       const room = rooms.get(socket.data.room)
       const player = room?.players.get(socket.data.player)

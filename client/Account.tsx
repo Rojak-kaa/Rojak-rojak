@@ -7,6 +7,7 @@ import { furniture, upgrades, paints, coinsPerDish } from '../shared/home.mjs'
 import { grades, gradeFor } from '../shared/kitchen.mjs'
 import type { Profile } from './model'
 import { t } from './i18n'
+import { backend, session, sessionKey } from './hosting'
 import { ecoPortrait, ECO_HEIGHT, ECO_WIDTH, tintEcoPortrait, usesEcoPortrait } from './ecoPortrait'
 
 const clothingGroups = [
@@ -17,11 +18,18 @@ const clothingGroups = [
 ]
 
 export async function accountRequest<T>(path: string, method = 'GET', body?: unknown): Promise<T> {
-  const response = await fetch('/api/account/' + path, { method, headers: body ? { 'Content-Type': 'application/json' } : undefined, body: body ? JSON.stringify(body) : undefined })
+  const headers = new Headers()
+  if (body) headers.set('Content-Type', 'application/json')
+  const key = session()
+  if (key) headers.set('Authorization', 'Bearer ' + key)
+  const response = await fetch(backend + '/api/account/' + path, { method, headers, body: body ? JSON.stringify(body) : undefined })
   if (!response.ok) {
     const info = await response.json().catch(() => ({}))
     throw new Error(info.error ?? 'The kitchen server did not respond.')
   }
+  const token = response.headers.get('X-Game-Session')
+  if (backend && token) sessionStorage.setItem(sessionKey, token)
+  if (backend && path === 'logout') sessionStorage.removeItem(sessionKey)
   return response.json()
 }
 
@@ -46,7 +54,15 @@ export function SignIn({ language, onSignIn }: { language: Language; onSignIn: (
       setError((failure as Error).message)
     } finally { setPending(false) }
   }
+  if (!backend && location.hostname.endsWith('.appwrite.network')) {
+    return <div className="account-form sign-in-form">
+      <h1>Kitchen opening soon</h1>
+      <p>The multiplayer server is being set up. Please check back before starting a room.</p>
+      <button className="button primary" onClick={() => location.reload()}>Check again</button>
+    </div>
+  }
   return <form className="account-form sign-in-form" onSubmit={submit}>
+    {backend && <small>Free online server · Accounts and progress may reset after inactivity. Use a unique game password.</small>}
     <h1 id="player-page-title">{t(register ? 'Create account' : 'Sign in')}</h1>
     {register && <label>{t('Chef nickname')}<input required name="name" maxLength={20} autoComplete="nickname" /></label>}
     <label>{t('Username')}<input required name="username" minLength={3} maxLength={24} pattern={/^[A-Za-z0-9_\-]{3,24}$/.source} autoComplete="username" /></label>

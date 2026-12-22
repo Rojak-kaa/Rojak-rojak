@@ -1,0 +1,16 @@
+services:
+  - type: web
+    name: rojak-rojak-kitchen
+    runtime: node
+    region: singapore
+    plan: free
+    buildCommand: npm ci --omit=dev
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      - key: COOKIE_SECURE
+        value: "1"
+      - key: GAME_ORIGIN
+        value: https://rojak-rojak.appwrite.network
