@@ -25,7 +25,20 @@ function crewSize(room) {
 }
 
 function arrivalDelay(room) {
-  return [0, 41000, 26000, 18000, 13500][crewSize(room)] * room.matchRules.pace
+  return Math.round([0, 41000, 26000, 18000, 13500][crewSize(room)] * room.matchRules.pace * room.arrivalFactor)
+}
+
+function customerAfter(previous) {
+  return previous == null ? Math.floor(Math.random() * 4) : (previous + 1 + Math.floor(Math.random() * 3)) % 4
+}
+
+export function prepareOpening(room) {
+  const pool = menuFor(room.difficulty, room.training, room.shop)
+  const choices = pool.filter(id => id !== room.lastOpener)
+  room.opening = {
+    recipe: choices[Math.floor(Math.random() * choices.length)] ?? pool[0],
+    customer: customerAfter(room.lastCustomer)
+  }
 }
 
 export function startMatch(room, now, countdown = 0) {
@@ -44,6 +57,8 @@ export function startMatch(room, now, countdown = 0) {
   room.blocked = new Set(room.stations.map(({ x, y }) => y * WIDTH + x))
   room.recipes = room.matchRules.pool.map(id => [id, recipeFor(room.difficulty, id)])
   room.orderBag = []
+  if (!room.opening) prepareOpening(room)
+  room.arrivalFactor = .93 + Math.random() * .14
   room.phase = 'playing'
   for (const player of room.players.values()) {
     const [x, y] = SPAWNS[player.color]
@@ -105,8 +120,10 @@ function drawRecipe(room) {
       const j = Math.floor(Math.random() * (i + 1))
       ;[bag[i], bag[j]] = [bag[j], bag[i]]
     }
-    const previous = room.game.sequence ? room.lastRecipe : room.lastOpener
-    if (bag.length > 1 && bag.at(-1) === previous) {
+    if (room.opening) {
+      const index = bag.indexOf(room.opening.recipe)
+      ;[bag[bag.length - 1], bag[index]] = [bag[index], bag[bag.length - 1]]
+    } else if (bag.length > 1 && bag.at(-1) === room.lastRecipe) {
       const j = Math.floor(Math.random() * (bag.length - 1))
       ;[bag[bag.length - 1], bag[j]] = [bag[j], bag[bag.length - 1]]
     }
@@ -123,9 +140,11 @@ function addOrder(room, now) {
   const recipe = drawRecipe(room)
   const details = recipeFor(room.difficulty, recipe)
   const easy = details.ingredients.length === 2 && Math.round(rules.cook * METHODS[details.station].scale) < 5000
-  const timeLimit = Math.min(rules.orderLife - (easy ? 26000 : 0), game.endsAt - now)
-  if (!room.training && timeLimit < 30000) return
-  game.orders.push({ accepted: false, id: ++game.sequence, recipe, easy, timeLimit, expiresAt: room.training ? Number.MAX_SAFE_INTEGER : now + Math.min(timeLimit, 35000) })
+  const timeLimit = Math.min(Math.max(30000, rules.orderLife - (easy ? 26000 : 0)), game.endsAt - now)
+  const customer = room.opening?.customer ?? customerAfter(room.lastCustomer)
+  room.lastCustomer = customer
+  room.opening = null
+  game.orders.push({ accepted: false, id: ++game.sequence, customer, recipe, easy, timeLimit, expiresAt: room.training ? Number.MAX_SAFE_INTEGER : now + Math.min(timeLimit, 35000) })
 }
 
 export function tickMatch(room, now, delta) {
@@ -147,6 +166,7 @@ export function tickMatch(room, now, delta) {
   if (!room.training && now >= game.nextOrder && game.orders.length < crewSize(room) + 1) {
     addOrder(room, now)
     game.lastArrival = now
+    room.arrivalFactor = .93 + Math.random() * .14
     game.nextOrder = now + arrivalDelay(room)
   }
   for (const state of Object.values(game.stations)) advanceStation(room, state, now)

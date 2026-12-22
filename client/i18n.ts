@@ -110,6 +110,7 @@ Save and continue|Simpan dan teruskan|保存并继续|சேமித்து�
 Traditional clothing|Pakaian tradisional|传统服装|பாரம்பரிய உடை
 Chef character|Watak cef|厨师角色|சமையலர் பாத்திரம்
 Chop first|Potong dahulu|先切好|முதலில் நறுக்கவும்
+Chop or roast|Potong atau panggang|切或烤|நறுக்கு அல்லது சுடு
 Loaded|Dimasukkan|已加入|சேர்த்தவை
 Take this ingredient to a cutting board first.|Bawa bahan ini ke papan pemotong dahulu.|先把这种食材拿到砧板上。|இந்தப் பொருளை முதலில் வெட்டும் பலகைக்கு எடுத்துச் செல்லவும்.
 Customise|Sesuaikan|自定义|தனிப்பயனாக்கு
@@ -258,7 +259,7 @@ Size|Saiz|大小|அளவு
 Save|Simpan|保存|சேமி
 Reset|Set semula|重置|மீட்டமை
 Drag a control to move it. Use the slider to resize it.|Seret kawalan untuk memindahkannya. Laraskan saiz dengan peluncur.|拖动控件调整位置，用滑块调整大小。|கட்டுப்பாட்டை இழுத்து நகர்த்தவும். அளவை மாற்ற ஸ்லைடரைப் பயன்படுத்தவும்.
-Time’s up!|Masa tamat!|时间到！|நேரம் முடிந்தது!
+Time out!|Masa tamat!|时间到！|நேரம் முடிந்தது!
 Continue to shop|Teruskan ke kedai|继续前往店铺|கடைக்குச் செல்
 Go to Serve and press {use} to complete the lesson.|Pergi ke kaunter hidangan dan tekan {use} untuk tamatkan latihan.|到出餐台按 {use}，完成练习。|பரிமாறும் இடத்திற்குச் சென்று {use} அழுத்திப் பயிற்சியை முடிக்கவும்.
 Return to {station} and press {use} to collect the order.|Kembali ke {station} dan tekan {use} untuk ambil pesanan.|回到{station}按 {use} 取餐。|{station} திரும்பிச் சென்று {use} அழுத்தி உணவை எடுக்கவும்.

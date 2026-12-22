@@ -1,5 +1,5 @@
 import { COLORS, gradeFor, DIFFICULTIES, SHOPS, TRAINING_RECIPES } from '../shared/kitchen.mjs'
-import { interact, returnDishware, startMatch, tickMatch } from './kitchen.js'
+import { interact, prepareOpening, returnDishware, startMatch, tickMatch } from './kitchen.js'
 
 const GRACE = 30000
 const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
@@ -14,7 +14,7 @@ export function runRooms(io, accounts, { origin, newCode, newToken }) {
       code: room.code, host: room.host, phase: room.phase, difficulty: room.difficulty, solo: room.solo, training: room.training, shop: room.shop, plan: room.plan, now,
       players: [...room.players.values()].map(({ id, name, color, outfit, ready, socketId, x, y, facing, item, served, dizzyUntil, mop }) =>
         ({ id, name, color, outfit, ready, connected: Boolean(socketId), x, y, facing, item, served, dizzyUntil, mop })),
-      game: room.game
+      game: room.game, opening: room.opening
     }
   }
 
@@ -26,6 +26,7 @@ export function runRooms(io, accounts, { origin, newCode, newToken }) {
       room.difficulty = gradeFor(host.totalScore).difficulty
     }
     room.phase = 'briefing'
+    prepareOpening(room)
     room.game = null
     for (const player of room.players.values()) player.ready = false
   }

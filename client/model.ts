@@ -13,7 +13,8 @@ export type Player = {
 export type StationState = {
   item: Item | null; ingredients: string[]; hits?: number; status: string; until: number; recipe?: string
 }
-export type Order = { accepted: boolean; id: number; recipe: string; expiresAt: number; easy: boolean; timeLimit: number }
+export const customers = ['👩🏻','👨🏽','👵🏼','🧕🏽']
+export type Order = { accepted: boolean; id: number; customer: number; recipe: string; expiresAt: number; easy: boolean; timeLimit: number }
 export type Match = {
   solo: boolean; startsAt: number; duration: number; orderLife: number
   endsAt: number; score: number; served: number; missed: number; streak: number; bestStreak: number
@@ -21,6 +22,7 @@ export type Match = {
   floorItems: Record<number, { x: number; y: number; item: Item }>
 }
 export type Room = { plan?: string[];
+  opening?: Pick<Order,'recipe'|'customer'> | null
   code: string; host: string; phase: 'lobby' | 'briefing' | 'playing' | 'results'
   difficulty: Difficulty; solo: boolean; training: string | null; shop: string | null; now: number; players: Player[]; game: Match | null
 }

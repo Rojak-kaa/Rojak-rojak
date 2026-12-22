@@ -178,9 +178,13 @@ export function nearestSpill(player, floorItems) {
 
 export function nearestStation(x, y, stations = STATIONS) {
   let nearest
-  let distance = 1.05
+  // Allow sideways drift across the adjacent tile without reaching farther forward.
+  let distance = Math.hypot(1.05, .5)
   for (const station of stations) {
-    const next = Math.hypot(station.x + 0.5 - x, station.y + 0.5 - y)
+    const dx = station.x + .5 - x
+    const dy = station.y + .5 - y
+    if (Math.max(Math.abs(dx), Math.abs(dy)) >= 1.05) continue
+    const next = Math.hypot(dx, dy)
     if (next < distance) {
       nearest = station
       distance = next

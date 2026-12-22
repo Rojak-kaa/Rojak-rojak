@@ -564,14 +564,15 @@ form .button { margin-top: 9px; }
 }
 .round-banner {
   position:absolute; inset:0; z-index:4; display:grid; place-items:center;
-  background:#162a2b77; color:#fff4c8; text-align:center;
+  container-type:size; background:radial-gradient(ellipse,#36140e55,transparent 75%); color:#ffdf70; text-align:center;
 }
 .round-banner strong {
-  font:400 clamp(3rem,13vmin,8rem)/1 var(--display);
-  text-shadow:0 .07em #b04a21,0 .12em .15em #311409aa;
+  font:400 min(46cqh,36cqw)/1 var(--display);
+  -webkit-text-stroke:.075em #862d19; paint-order:stroke fill;
+  text-shadow:0 .06em #862d19,0 .09em .08em #311409aa;
   animation:round-pop .32s ease-out;
 }
-.round-banner strong:only-child { padding:.1em .25em; }
+.round-banner[data-end=true] strong { font-size:min(25cqh,14cqw); color:#fff4cf; }
 @keyframes round-pop { from { opacity:0; transform:scale(1.35) } to { opacity:1; transform:scale(1) } }
 @media (prefers-reduced-motion:reduce) { .round-banner strong { animation:none } }
 @media (orientation: landscape) and (max-height: 540px) {

@@ -45,7 +45,7 @@ Phone gameplay requires landscape. Tap **Ready to cook** to request landscape mo
 
 Before starting a round, open **Settings → Edit controls**. Drag each control and adjust its size with the slider. **Save** remembers your layout in this browser. **Reset** restores the defaults. You can still edit in the kitchen while the clock runs.
 
-The host counts down three seconds before each round. Timed rounds finish with a short “Time’s up!” banner and a chime if sound is enabled.
+The customer in the briefing places the first order. Customer faces and arrival times vary throughout service. The kitchen displays 3, 2, 1 before each round and “Time out!” at the end of timed rounds, with a chime if sound is enabled.
 
 A guest arrives at opening and then every 41, 26, 18 or 13.5 seconds for one to four connected chefs respectively. Each guest waits up to 35 seconds to order. Unattended guests count as missed. Training has no time limit.
 

@@ -12,7 +12,7 @@ import { townTime } from '../shared/townTime.mjs'
 
 import express from 'express'
 import { AYU_OUTFIT, BASE_OUTFIT, CHEFS, ECO_OUTFIT, KAVITHA_OUTFIT, LI_WEN_OUTFIT } from '../shared/profile.mjs'
-import { interact, startMatch, tickMatch } from './kitchen.js'
+import { interact, prepareOpening, startMatch, tickMatch } from './kitchen.js'
 import { FINISH, DIFFICULTIES, HEIGHT, INGREDIENTS, METHODS, recipeFor, serviceStars, SHOPS, SPAWNS, stationsFor, TRAINING_RECIPES, WIDTH } from '../shared/kitchen.mjs'
 
 test('town lighting follows Malaysia time across midnight and each transition', () => {
@@ -211,6 +211,8 @@ test('real Socket.IO clients enforce room rules and synchronize movement, action
   const pairMatch = await pairStarted
   assert.equal(pairMatch.game.solo, false)
   assert.ok(SHOPS.kopitiam.pool.includes(pairMatch.game.orders[0].recipe))
+  assert.equal(pairMatch.game.orders[0].recipe, (await pairBriefing).opening.recipe)
+  assert.equal(pairMatch.game.orders[0].customer, (await pairBriefing).opening.customer)
 })
 
 async function register(address, username) {
@@ -641,6 +643,39 @@ test('more connected chefs shorten the interval and unattended customers leave',
     }
     tickMatch(room, 36000, 0)
     assert.equal(game.missed, 1)
+  }
+})
+
+test('every restaurant honours its greeting and serves shuffled tickets for one to four chefs', () => {
+  for (const [shop, {pool}] of Object.entries(SHOPS)) {
+    for (const difficulty of Object.keys(DIFFICULTIES)) {
+      for (let size = 1; size <= 4; size++) {
+        const players = new Map(Array.from({length:size}, (_, color) => [color, {color, socketId:String(color)}]))
+        const room = {shop, difficulty, players}
+        prepareOpening(room)
+        const {recipe,customer} = room.opening
+        startMatch(room, 1000)
+        const game = room.game
+        assert.equal(game.orders[0].recipe, recipe)
+        assert.equal(game.orders[0].customer, customer)
+        const [x,y] = stationPaths(room.stations).guests
+        const chef = Object.assign(players.get(0), {x,y})
+        const seen = new Set()
+        let previous
+        let now = 1000
+        for (let i = 0; i < pool.length && now <= game.endsAt - 30000; i++) {
+          tickMatch(room, now, 0)
+          const order = game.orders[0]
+          assert.notEqual(order.customer, previous)
+          previous = order.customer
+          assert.equal(interact(room, chef, false, now), '')
+          assert.ok(order.accepted && pool.includes(order.recipe) && !seen.has(order.recipe))
+          seen.add(order.recipe)
+          game.orders.shift()
+          now = game.nextOrder
+        }
+      }
+    }
   }
 })
 

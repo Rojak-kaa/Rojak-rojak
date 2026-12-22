@@ -1,5 +1,6 @@
 import { LayoutEditor } from './LayoutEditor'
 import { ControlTools, useControlLayout } from './ControlLayout'
+import { customers } from './model'
 import { usePhoneLandscape } from './phoneLandscape'
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import type { FormEvent, ReactNode } from 'react'
@@ -187,7 +188,8 @@ function ServiceBriefing({ online, chef, room, onReady, onLeave, error }: {
   online: boolean; chef?: Player; room: Room; onReady: () => void; onLeave: () => void; error: string
 }) {
   const menu = menuFor(room.difficulty, room.training, room.shop)
-  const [selected, select] = useState(menu[0])
+  const first = room.opening?.recipe ?? menu[0]
+  const [selected, select] = useState(first)
   const recipe = recipeFor(room.difficulty, selected)
   const connected = room.players.filter(player => player.connected)
   const ready = connected.filter(player => player.ready).length
@@ -202,7 +204,7 @@ function ServiceBriefing({ online, chef, room, onReady, onLeave, error }: {
         <div className="service-chat">
           <span className="eyebrow">{room.training ? t('UNTIMED PRACTICE') : t('PRE-GAME GUIDE') + ' · ' + t(room.difficulty)}</span>
           <h1>{room.shop ? SHOPS[room.shop].name : t('Before service')}</h1>
-          <p><span aria-hidden="true">🧕🏽</span> {t('Could I have one')} {RECIPES[menu[0]].name}?</p>
+          <p><span aria-hidden="true">{customers[room.opening?.customer ?? 3]}</span> {t('Could I have one')} {RECIPES[first].name}?</p>
           <p className="chef-reply">{t('Coming right up!')} <span aria-hidden="true">👩‍🍳</span></p>
           <details><summary>{t('Any tips, chef?')}</summary>
             {t(specials[room.shop ?? ''] ?? 'Collect hot food before the burn countdown reaches zero. Use clean dishware to plate and deliver at Serve.')}
@@ -706,7 +708,7 @@ export default function App() {
           const recipe = recipeFor(room.difficulty, order.recipe)
           const remaining = order.expiresAt - Math.max(room.now, room.game!.startsAt)
           if (!order.accepted) return <article className="waiting-guest" key={order.id}>
-            <strong>{['👩🏻','👨🏽','👵🏼','🧕🏽'][order.id % 4]} {t('Take order')} {!room.training && formatTime(remaining)}</strong>
+            <strong>{customers[order.customer ?? order.id % 4]} {t('Take order')} {!room.training && formatTime(remaining)}</strong>
             <p>{t('Go to Orders on the green rug and press {use}.').replace('{use}', showTouchControls ? t('Use') : 'E')}</p>
           </article>
           return <article className={'ticket ' + (remaining <= 15000 ? 'ticket-urgent' : '')} key={order.id}>
@@ -746,8 +748,8 @@ export default function App() {
       <div className="match-board"><Suspense fallback={<CanvasFallback />}><GameCanvas period={period} room={room} me={me} targetStation={roti?.target} trainingPrompt={trainingPrompt} touchDirection={() => touchMovement.current}
         onMove={(x, y) => { if (socket.connected && !leaving && !rotate && !blocked) socket.volatile.emit('move', { x, y }) }} onAct={act} /></Suspense>
         {showTouchControls && !leaving && !rotate && !timesUp && <TouchControls controls={controls} onDirection={direction => { touchMovement.current = direction }} onAction={act} />}
-        {(countdown > 0 || timesUp) && <div className="round-banner" role="status">
-          <strong key={countdown}>{timesUp ? t('Time’s up!') : countdown}</strong>
+        {(countdown > 0 || timesUp) && <div className="round-banner" role="status" data-end={!!timesUp}>
+          <strong key={countdown}>{timesUp ? t('Time out!') : countdown}</strong>
         </div>}
       </div>
       <div className="game-help">

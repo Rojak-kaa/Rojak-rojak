@@ -1,4 +1,5 @@
 import { names } from './stationNames'
+import { customers } from './model'
 import { useEffect, useRef } from 'react'
 import Phaser from 'phaser'
 import { drawPuddle, sit, dizzy, mop } from './floorEffects'
@@ -160,10 +161,12 @@ class KitchenScene extends Phaser.Scene {
         if (tag.width > TILE - 2) tag.setScale((TILE - 2) / tag.width)
       }
       if (!this.preview && station.kind === 'crate' && INGREDIENTS[station.id].chop) {
-        this.add.text((station.x + 0.5) * TILE, station.y * TILE + 2, t('Chop first'), {
+        const canRoast = station.id === 'chicken' && layout.some(s => s.kind === 'oven')
+        const tip = this.add.text((station.x + 0.5) * TILE, station.y * TILE + 2, t(canRoast ? 'Chop or roast' : 'Chop first'), {
           fontFamily: 'system-ui', fontSize: '9px', fontStyle: 'bold', color: '#763014',
           backgroundColor: '#ffe1a9', padding: { x: 3, y: 1 }
         }).setOrigin(0.5).setDepth(3)
+        if (tip.width > TILE) tip.setScale(TILE / tip.width)
       }
       if (!this.preview && !['mop', 'crate', 'counter', 'serve', 'plates', 'dirty', 'cups', 'cupReturn', 'bin'].includes(station.kind)) {
         this.stationTimers.set(station.id, this.add.text((station.x + 0.5) * TILE, station.y * TILE + 3, '', {
@@ -230,7 +233,7 @@ class KitchenScene extends Phaser.Scene {
       if (!label || !room) continue
       if (station.kind === 'guests') {
         const queue = room.game?.orders.filter(o => !o.accepted) ?? []
-        if (queue.length) this.icon(cx, cy - 6 + Math.sin(time / 300) * 2, ['👩🏻','👨🏽','👵🏼','🧕🏽'][queue[0].id % 4], 30)
+        if (queue.length) this.icon(cx, cy - 6 + Math.sin(time / 300) * 2, customers[queue[0].customer ?? queue[0].id % 4], 30)
         label.setY(cy - 34).setText('!  × ' + queue.length).setBackgroundColor('#bd391b').setVisible(!!queue.length)
       } else if (state?.status === 'finish' && state.recipe) {
         label.setText(t(FINISH[state.recipe]!) + (state.recipe === 'tehTarik' ? ' ' + (state.hits ?? 0) + '/3' : '') + (state.until ? ' ' + Math.max(1, Math.ceil((state.until - room.now)/1000)) + 's' : '')).setBackgroundColor('#b03018').setVisible(true)
