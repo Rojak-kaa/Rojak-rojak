@@ -14,10 +14,10 @@ export type StationState = {
   item: Item | null; ingredients: string[]; hits?: number; status: string; until: number; recipe?: string
 }
 export const customers = ['👩🏻','👨🏽','👵🏼','🧕🏽']
-export type Order = { accepted: boolean; id: number; customer: number; recipe: string; expiresAt: number; easy: boolean; timeLimit: number }
+export type Order = { accepted: boolean; optional: boolean; bonusDeadline?: number; id: number; customer: number; recipe: string; expiresAt: number; easy: boolean; timeLimit: number }
 export type Match = {
   solo: boolean; startsAt: number; duration: number; orderLife: number
-  endsAt: number; score: number; served: number; missed: number; streak: number; bestStreak: number
+  endsAt: number; score: number; speedBonus: number; bonusUntil: number; served: number; missed: number; streak: number; bestStreak: number
   clean: number; dirty: number; cleanCups: number; dirtyCups: number; orders: Order[]; stations: Record<string, StationState>
   floorItems: Record<number, { x: number; y: number; item: Item }>
 }

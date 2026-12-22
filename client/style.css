@@ -472,6 +472,12 @@ form .button { margin-top: 9px; }
 /* The controls share the kitchen viewport without intercepting its empty space. */
 .match-with-touch { gap: 6px; padding: 6px; }
 .match-board { position: relative; }
+.bonus-timer { color:#845007; font-weight:900; font-size:.82rem; margin-top:4px; font-variant-numeric:tabular-nums; }
+.bonus-popup {
+  position:absolute; top:6%; left:50%; transform:translateX(-50%); z-index:3; pointer-events:none;
+  background:#ffde78; color:#572909; border:2px solid #fff4ce; border-radius:2rem;
+  box-shadow:0 3px 0 #813d1d; padding:.35em .85em; font:1.1rem var(--display); white-space:nowrap;
+}
 .match-with-touch .canvas-wrap canvas { transform: scale(1.08); }
 .match-with-touch .play-kitchen { gap: 3px; }
 .touch-controls {

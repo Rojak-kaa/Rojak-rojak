@@ -142,7 +142,7 @@ function RecipeIngredients({ ingredients }: { ingredients: string[] }) {
   })}</ul>
 }
 
-function ServiceScore({ score, served, missed }: { score: number; served: number; missed: number }) {
+function ServiceScore({ score, served, missed, speedBonus }: { score: number; served: number; missed: number; speedBonus: number }) {
   const [shown, setShown] = useState(0)
   const stars = serviceStars(served, missed)
   useEffect(() => {
@@ -163,7 +163,7 @@ function ServiceScore({ score, served, missed }: { score: number; served: number
 
   return <div className="result-tally">
     <div className="result-score" aria-label={t('Round score') + ' ' + score}><span>{t('Round score')}</span><strong aria-hidden="true">{shown}</strong></div>
-    <p className="score-breakdown">{served} {t('Orders served')} − {missed} {t('Orders missed')}</p>
+    <p className="score-breakdown">{served} {t('Orders served')} + {speedBonus} {t('Speed bonus')} − {missed} {t('Orders missed')}</p>
     <div className="result-stars" role="img" aria-label={stars + ' / 6 ' + t('Stars')}>
       {Array.from({ length: 6 }, (_, index) => <span aria-hidden="true" className={index < stars ? 'star-filled' : ''} key={index}>{index < stars ? '★' : '☆'}</span>)}
     </div>
@@ -708,7 +708,7 @@ export default function App() {
           const recipe = recipeFor(room.difficulty, order.recipe)
           const remaining = order.expiresAt - Math.max(room.now, room.game!.startsAt)
           if (!order.accepted) return <article className="waiting-guest" key={order.id}>
-            <strong>{customers[order.customer ?? order.id % 4]} {t('Take order')} {!room.training && formatTime(remaining)}</strong>
+            <strong>{customers[order.customer ?? order.id % 4]} {t(order.optional ? 'Optional order' : 'Take order')} {!room.training && formatTime(remaining)}</strong>
             <p>{t('Go to Orders on the green rug and press {use}.').replace('{use}', showTouchControls ? t('Use') : 'E')}</p>
           </article>
           return <article className={'ticket ' + (remaining <= 15000 ? 'ticket-urgent' : '')} key={order.id}>
@@ -716,6 +716,7 @@ export default function App() {
               {!room.training && <span className="ticket-clock" role="timer" aria-label={t('TIME LEFT')}>{formatTime(remaining)}</span>}
             </div>
             {!room.training && <progress value={Math.max(0, remaining)} max={order.timeLimit} aria-label={recipe.name + ' time remaining'} />}
+            {order.bonusDeadline && room.now < order.bonusDeadline && <div className="bonus-timer">⚡ +1 {t('Speed bonus')} · {formatTime(order.bonusDeadline - room.now)}</div>}
             <div className="ticket-heading dish-line"><img src={dishArt[order.recipe]} alt="" /><strong>1 × {recipe.name}</strong></div>
             {roti?.order === order.id && <div className="roti-next" role="status">{roti.text}</div>}
             <RecipeIngredients ingredients={recipe.ingredients} />
@@ -748,6 +749,7 @@ export default function App() {
       <div className="match-board"><Suspense fallback={<CanvasFallback />}><GameCanvas period={period} room={room} me={me} targetStation={roti?.target} trainingPrompt={trainingPrompt} touchDirection={() => touchMovement.current}
         onMove={(x, y) => { if (socket.connected && !leaving && !rotate && !blocked) socket.volatile.emit('move', { x, y }) }} onAct={act} /></Suspense>
         {showTouchControls && !leaving && !rotate && !timesUp && <TouchControls controls={controls} onDirection={direction => { touchMovement.current = direction }} onAction={act} />}
+        {!timesUp && room.game.bonusUntil > room.now && <div className="bonus-popup" role="status">⚡ {t('Speed bonus')} +1</div>}
         {(countdown > 0 || timesUp) && <div className="round-banner" role="status" data-end={!!timesUp}>
           <strong key={countdown}>{timesUp ? t('Time out!') : countdown}</strong>
         </div>}
@@ -767,7 +769,7 @@ export default function App() {
         <span className="eyebrow">{room.training ? 'PRACTICE' : room.difficulty.toUpperCase() + ' SERVICE'}</span>
         <h1>{t(room.training ? 'Training complete!' : 'Service complete!')}</h1>
         {room.training ? <p>{'You served ' + RECIPES[room.training].name + '.'}</p> :
-          <ServiceScore score={room.game.score} served={room.game.served} missed={room.game.missed} />}
+          <ServiceScore score={room.game.score} served={room.game.served} missed={room.game.missed} speedBonus={room.game.speedBonus} />}
         {!room.training && <p>{t('Total score')} <strong>{profile.totalScore}</strong> · 🪙 +{room.game.served * coinsPerDish} · {t(grade.name)} · {t(grade.difficulty)}</p>}
         <div className="result-stats">
           <div><strong>{room.game.served}</strong><span>{t("Served")}</span></div>

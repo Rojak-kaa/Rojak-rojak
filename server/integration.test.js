@@ -595,7 +595,8 @@ function verifyMenu(difficulty, rules, training = null, shop = null, stove = 'po
   }
   assert.equal(game.served, rules.pool.length)
   assert.equal(game.bestStreak, rules.pool.length)
-  assert.equal(game.score, game.served)
+  assert.equal(game.speedBonus, game.served)
+  assert.equal(game.score, game.served * 2)
   advance(game.nextOrder - now)
   const next = game.orders[0]
   advance(next.expiresAt - now)
@@ -721,6 +722,46 @@ test('replays change the opening ticket and shuffles avoid back-to-back repeats'
   assert.deepEqual(SHOPS.kopitiam.pool, original)
 })
 
+test('fast solo service keeps bringing customers and optional last calls do not cost stars', () => {
+  const chef = {color:0, socketId:'chef'}
+  const room = {difficulty:'Easy', players:new Map([[0,chef]])}
+  startMatch(room, 1000)
+  const {game} = room
+  function serve(now, elapsed) {
+    const [order] = game.orders
+    Object.assign(chef, {x:11.5,y:4.5})
+    assert.equal(interact(room, chef, false, now), '')
+    Object.assign(chef, {x:12.5,item:{kind:'dish',name:order.recipe}})
+    assert.equal(interact(room, chef, false, now + elapsed), '')
+    assert.equal(game.orders.length, 1)
+    assert.equal(game.orders[0].id, order.id + 1)
+    assert.ok(game.nextOrder > now + elapsed)
+  }
+  for (let i = 0; i < 12; i++) serve(1200 + i * 18000, 17000)
+  assert.equal(game.speedBonus, 12)
+  assert.equal(game.score, 24)
+  assert.ok(game.orders[0].optional)
+  serve(game.endsAt - 22000, 12000)
+  assert.equal(game.score, 25)
+  tickMatch(room, game.endsAt, 0)
+  assert.equal(game.missed, 0)
+  assert.equal(game.orders.length, 0)
+  assert.equal(serviceStars(game.served,game.missed), 6)
+})
+
+test('scheduled arrivals continue past the former two-ticket solo cap', () => {
+  const chef = {color:0, socketId:'chef'}
+  const room = {difficulty:'Easy', players:new Map([[0,chef]])}
+  startMatch(room, 1000)
+  const {game} = room
+  Object.assign(chef, {x:11.5,y:4.5})
+  assert.equal(interact(room, chef, false, 1200), '')
+  tickMatch(room, game.nextOrder, 0)
+  assert.equal(interact(room, chef, false, game.lastArrival), '')
+  tickMatch(room, game.nextOrder, 0)
+  assert.equal(game.orders.length, 3)
+})
+
 test('quick two-ingredient orders expire sooner and closing counts missed orders for the score and stars', () => {
   const chef = { color: 0, socketId: 'chef' }
   const room = { difficulty: 'Easy', players: new Map([['a', chef], ['b', { color: 1, socketId: 'b' }]]) }
@@ -740,13 +781,14 @@ test('quick two-ingredient orders expire sooner and closing counts missed orders
   assert.ok(ice.timeLimit < rice.timeLimit)
   Object.assign(chef, { x: 12.5, y: 4.5, item: { kind: 'dish', name: first.recipe } })
   assert.equal(interact(room, chef, false, game.lastArrival + 200), '')
-  assert.equal(game.score, 1)
+  const bonus = game.lastArrival + 200 <= first.bonusDeadline ? 1 : 0
+  assert.equal(game.score, 1 + bonus)
   assert.equal(serviceStars(game.served, game.missed), 6)
   tickMatch(room, game.endsAt, 0)
   assert.equal(room.phase, 'playing')
   tickMatch(room, game.endsAt + 2200, 0)
   assert.equal(game.missed, 1)
-  assert.equal(game.score, 0)
+  assert.equal(game.score, bonus)
   assert.equal(serviceStars(game.served, game.missed), 3)
   assert.equal(serviceStars(0, 0), 0)
   assert.equal(serviceStars(50, 1), 5)

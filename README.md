@@ -63,7 +63,9 @@ A guest arrives at opening and then every 41, 26, 18 or 13.5 seconds for one to 
 | Char Kway Teow | Stove | Flat rice noodles, prawns, bean sprouts |
 | Chicken Satay | Grill | Chopped chicken, peanut sauce |
 
-The game uses simplified recipes. The final score is orders served on time minus orders missed, with a minimum of zero. Orders still open at closing count as missed. The six-star rating reflects the share of orders served on time, with all six awarded for completing every order. Two-ingredient recipes with a station time under five seconds have shorter ticket deadlines. Difficulty changes the menu and the stations and ingredients available in the kitchen.
+There is no customer cap during timed service. Serving the last open ticket brings another customer immediately. In the final 30 seconds, these extra orders are optional. You can ignore them without losing points or stars. If you accept one, serve it before closing.
+
+Each on-time dish earns one point. Serve it in the first half of its ticket time to earn an extra point for the team. The lightning timer shows how long the bonus is available. Each missed order costs one point, with a minimum round score of zero. Stars depend on the share of orders served on time. Completing every order earns all six stars. Two-ingredient recipes with a station time under five seconds have shorter deadlines.
 
 - **Easy · Rice & dessert** serves nasi lemak and ais kacang. The stove provides sambal, and the ice station provides rose syrup. Fry ikan bilis separately before adding it to nasi lemak.
 - **Normal · Hot favourites** serves nasi lemak, char kway teow, and chicken satay.

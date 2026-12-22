@@ -67,7 +67,7 @@ export function startMatch(room, now, countdown = 0) {
   room.game = {
     startsAt: now,
     solo, duration: rules.duration, orderLife: room.matchRules.orderLife, endsAt: now + rules.duration, lastArrival: now, nextOrder: now + arrivalDelay(room), sequence: 0,
-    score: 0, served: 0, missed: 0, streak: 0, bestStreak: 0, clean: rules.plates, dirty: 0,
+    score: 0, speedBonus: 0, bonusUntil: 0, served: 0, missed: 0, streak: 0, bestStreak: 0, clean: rules.plates, dirty: 0,
     cleanCups: room.stations.some(station => station.kind === 'cups') ? rules.plates : 0, dirtyCups: 0,
     orders: [], floorItems: {}, stations: Object.fromEntries(room.stations.map(({ id }) => [id, { item: null, ingredients: [], status: 'empty', until: 0 }]))
   }
@@ -136,7 +136,7 @@ function drawRecipe(room) {
 function addOrder(room, now) {
   const game = room.game
   const rules = room.matchRules
-  if (!room.training && game.endsAt - now < 30000) return
+  const optional = !room.training && game.endsAt - now < 30000
   const recipe = drawRecipe(room)
   const details = recipeFor(room.difficulty, recipe)
   const easy = details.ingredients.length === 2 && Math.round(rules.cook * METHODS[details.station].scale) < 5000
@@ -144,30 +144,37 @@ function addOrder(room, now) {
   const customer = room.opening?.customer ?? customerAfter(room.lastCustomer)
   room.lastCustomer = customer
   room.opening = null
-  game.orders.push({ accepted: false, id: ++game.sequence, customer, recipe, easy, timeLimit, expiresAt: room.training ? Number.MAX_SAFE_INTEGER : now + Math.min(timeLimit, 35000) })
+  game.orders.push({ accepted: false, optional, id: ++game.sequence, customer, recipe, easy, timeLimit, expiresAt: room.training ? Number.MAX_SAFE_INTEGER : now + Math.min(timeLimit, 35000) })
+}
+
+function welcomeCustomer(room, now) {
+  addOrder(room, now)
+  room.game.lastArrival = now
+  room.arrivalFactor = .93 + Math.random() * .14
+  room.game.nextOrder = now + arrivalDelay(room)
+}
+
+function updateScore(game) {
+  game.score = Math.max(0, game.served + game.speedBonus - game.missed)
 }
 
 export function tickMatch(room, now, delta) {
   const game = room.game
   if (now < game.startsAt) return
-  const remaining = game.orders.filter(order => order.expiresAt > now)
-  const missed = game.orders.length - remaining.length
+  const missed = game.orders.filter(order => order.expiresAt <= now && (!order.optional || order.accepted)).length
+  game.orders = game.orders.filter(order => order.expiresAt > now)
   if (missed) {
     game.missed += missed
     game.streak = 0
-    game.score = Math.max(0, game.served - game.missed)
-    game.orders = remaining
+    updateScore(game)
   }
   if (!room.training && now >= game.endsAt) {
     if (now >= game.endsAt + 2200) room.phase = 'results'
     return
   }
   game.nextOrder = game.lastArrival + arrivalDelay(room)
-  if (!room.training && now >= game.nextOrder && game.orders.length < crewSize(room) + 1) {
-    addOrder(room, now)
-    game.lastArrival = now
-    room.arrivalFactor = .93 + Math.random() * .14
-    game.nextOrder = now + arrivalDelay(room)
+  if (!room.training && now >= game.nextOrder && game.endsAt - now >= 30000) {
+    welcomeCustomer(room, now)
   }
   for (const state of Object.values(game.stations)) advanceStation(room, state, now)
   for (const player of room.players.values()) {
@@ -275,6 +282,7 @@ export function interact(room, player, start, now) {
       if (!room.training) {
         order.timeLimit = Math.min(order.timeLimit, game.endsAt - now)
         order.expiresAt = now + order.timeLimit
+        order.bonusDeadline = now + order.timeLimit / 2
       }
       return ''
     }
@@ -453,14 +461,19 @@ export function interact(room, player, start, now) {
       if (start || item?.kind !== 'dish') return 'Bring a plated dish and serve with E.'
       const index = game.orders.findIndex(order => order.accepted && order.recipe === item.name && order.expiresAt > now)
       if (index < 0) return 'There is no open ticket for this dish.'
-      game.orders.splice(index, 1)
+      const [ticket] = game.orders.splice(index, 1)
       game.streak++
       game.bestStreak = Math.max(game.bestStreak, game.streak)
       returnDishware(game, item)
       game.served++
-      game.score = Math.max(0, game.served - game.missed)
+      if (!room.training && now <= ticket.bonusDeadline) {
+        game.speedBonus++
+        game.bonusUntil = now + 1800
+      }
+      updateScore(game)
       player.served++
       if (room.training) room.phase = 'results'
+      else if (!game.orders.length) welcomeCustomer(room, now)
       return take(null)
     }
     case 'bin':
