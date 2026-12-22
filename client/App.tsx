@@ -1,7 +1,6 @@
 import { LayoutEditor } from './LayoutEditor'
 import { ControlTools, useControlLayout } from './ControlLayout'
 import { customers } from './model'
-import { Town, Building } from './Town'
 import { usePhoneLandscape } from './phoneLandscape'
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import type { FormEvent, ReactNode } from 'react'
@@ -25,10 +24,17 @@ import { coinsPerDish } from '../shared/home.mjs'
 import './home.css'
 import { townTime } from '../shared/townTime.mjs'
 import day from './assets/town-day.png'
+import dayPortrait from './assets/town-day-portrait.png'
 import dusk from './assets/town-dusk.png'
+import duskPortrait from './assets/town-portrait.png'
 import night from './assets/town-night.png'
+import nightPortrait from './assets/town-night-portrait.png'
 
-const townArt = { day, dusk, night }
+const townArt = {
+  day: { landscape: day, portrait: dayPortrait, light: 'in sunshine' },
+  dusk: { landscape: dusk, portrait: duskPortrait, light: 'at sunset' },
+  night: { landscape: night, portrait: nightPortrait, light: 'under a full moon' }
+}
 
 function useTownTime() {
   const [period, setPeriod] = useState(townTime)
@@ -602,11 +608,14 @@ export default function App() {
       <section className="landing-hero" aria-labelledby="landing-title">
         <h1 id="landing-title" className="sr-only">Malaysian Food Town</h1>
         <div className="landing-scene">
-          <Town period={period} />
+          <picture>
+            <source media="(orientation: portrait)" srcSet={scene.portrait} />
+            <img src={scene.landscape} alt={`Four food shops around a kampung house in Kuala Lumpur ${scene.light}.`} width="1672" height="941" fetchPriority="high" />
+          </picture>
           {Object.entries(SHOPS).map(([id, shop]) => <button key={id} type="button" className={'town-building town-building-' + id}
             aria-label={t(shop.name)} disabled={pending}
-            onClick={() => { setError(''); setShopMenu(id) }}><Building id={id}/></button>)}
-          <button type="button" className="town-building town-building-profile" aria-label={t('Your profile')} onClick={openProfile}><Building id="profile"/></button>
+            onClick={() => { setError(''); setShopMenu(id) }} />)}
+          <button type="button" className="town-building town-building-profile" aria-label={t('Your profile')} onClick={openProfile} />
         </div>
       </section>
     </main>}
@@ -750,7 +759,7 @@ export default function App() {
         {!showTouchControls && <div><kbd>WASD</kbd> {t('Move')}　<kbd>E</kbd> {t('Use')}　<kbd>Space</kbd> {t('Work')}</div>}
       </div>
       </section>
-      {leaving && <LeaveKitchen image={scene} clock={room.training ? null : formatTime(roundLeft)}
+      {leaving && <LeaveKitchen image={scene.landscape} clock={room.training ? null : formatTime(roundLeft)}
         team={!room.solo && room.players.length > 1} stay={() => setLeaving(false)} leave={leave} />}
     </main>}
 

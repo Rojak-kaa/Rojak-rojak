@@ -217,16 +217,13 @@ form .button { margin-top: 9px; }
 }
 .landing-hero { height: 100dvh; overflow: hidden; background: #142744; }
 .landing-scene { position: relative; height: 100%; }
+.landing-scene img { display: block; width: 100%; height: 100%; }
 .town-building { position: absolute; border-radius: 32%; background: transparent; touch-action: manipulation; }
 .town-building-chickenRice { inset: 9% 68% 55% 6%; }
 .town-building-mamak { inset: 9% 4% 56% 66%; }
 .town-building-hawker { inset: 47% 65% 11% 0; }
 .town-building-kopitiam { inset: 48% 1% 12% 68%; }
 .town-building-profile { inset: 21% 36% 38% 36%; }
-@media (orientation:landscape) and (max-height:550px) {
-  .landing-topbar .nav { min-height:42px; }
-  .town-building-mamak,.town-building-chickenRice { top:max(11%,44px); bottom:54%; }
-}
 @media (orientation: portrait) {
   .town-building-chickenRice { inset: 16% 54% 68% 4%; }
   .town-building-mamak { inset: 15% 3% 68% 53%; }
