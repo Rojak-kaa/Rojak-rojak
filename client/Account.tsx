@@ -7,7 +7,8 @@ import { furniture, upgrades, paints, coinsPerDish } from '../shared/home.mjs'
 import { grades, gradeFor } from '../shared/kitchen.mjs'
 import type { Profile } from './model'
 import { t } from './i18n'
-import { backend, session, sessionKey } from './hosting'
+import { backend, friends, session, sessionKey } from './hosting'
+import { cloudAccount } from './cloudAccount.js'
 import { ecoPortrait, ECO_HEIGHT, ECO_WIDTH, tintEcoPortrait, usesEcoPortrait } from './ecoPortrait'
 
 const clothingGroups = [
@@ -18,6 +19,7 @@ const clothingGroups = [
 ]
 
 export async function accountRequest<T>(path: string, method = 'GET', body?: unknown): Promise<T> {
+  if (friends) return cloudAccount(path,method,body)
   const headers = new Headers()
   if (body) headers.set('Content-Type', 'application/json')
   const key = session()
@@ -54,7 +56,7 @@ export function SignIn({ language, onSignIn }: { language: Language; onSignIn: (
       setError((failure as Error).message)
     } finally { setPending(false) }
   }
-  if (!backend && location.hostname.endsWith('.appwrite.network')) {
+  if (!friends && !backend && location.hostname.endsWith('.appwrite.network')) {
     return <div className="account-form sign-in-form">
       <h1>Kitchen opening soon</h1>
       <p>The multiplayer server is being set up. Please check back before starting a room.</p>

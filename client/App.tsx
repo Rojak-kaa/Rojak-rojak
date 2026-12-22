@@ -55,8 +55,10 @@ function useTownTime() {
 }
 
 const GameCanvas = lazy(() => import('./GameCanvas'))
-import { backend, session } from './hosting'
-const socket = io(backend || undefined, {
+import { backend, friends, session } from './hosting'
+import { currentChef, earn } from './cloudAccount.js'
+import { friendSocket } from './friends.js'
+const socket = friends ? friendSocket(currentChef,earn) : io(backend || undefined, {
   autoConnect: false,
   ...(backend ? { transports: ['websocket'], auth: (send: (data: object) => void) => send({ session: session() }) } : {})
 })
@@ -392,10 +394,12 @@ export default function App() {
       noticeTimer.current = setTimeout(() => setNotice(''), 2300)
     }
     socket.on('connect', connected).on('disconnect', disconnected).on('room', snapshot).on('notice', announce)
+    socket.on('ended', (message: string) => { leave(); setError(message) })
     socket.connect()
     return () => {
       clearTimeout(noticeTimer.current)
       socket.off('connect', connected).off('disconnect', disconnected).off('room', snapshot).off('notice', announce)
+      socket.off('ended')
       socket.disconnect()
     }
   }, [profile?.id, profile?.outfitConfigured])
@@ -621,6 +625,7 @@ export default function App() {
           <h2>{t("Invite friends")}</h2>
           <p>{t("Share this code with your crew.")}</p>
           <div className="room-code">{room.code}</div>
+          {friends && <p>Play with trusted friends. Keep the host’s game open and active during the round.</p>}
           <div className="flex flex-wrap gap-2">
             <button className="button secondary compact" onClick={() => void share(false)}>{copied === 'code' ? t('Copied!') : t('Copy code')}</button>
             <button className="button secondary compact" onClick={() => void share(true)}>{copied === 'link' ? t('Copied!') : t('Copy invite link')}</button>

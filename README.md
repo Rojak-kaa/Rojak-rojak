@@ -75,6 +75,14 @@ Run the resulting project on a single long-running Node.js instance with HTTPS a
 
 Keep the service at a single replica for this version. Rooms and live matches are in memory and expire on restart. Accounts, signed-in sessions, language preferences, outfits, and dishes served persist in SQLite at `data/rojak.sqlite`. Mount a persistent volume for it or set `ROJAK_DB` to a database path on that volume. Set `COOKIE_SECURE=1` when serving over HTTPS. A static-only host does not run the game server.
 
+## Play with friends on the free site
+
+Open [Rojak-rojak](https://rojak-rojak.appwrite.network/), create an online account and save your chef. Local SQLite accounts are separate. Choose a shop, select **Play Team**, then **Create private room**. Share the six-character code with friends. Each friend chooses **Play Team**, enters the code and selects **Join room**. Everyone selects **I’m ready**, the host selects **Start game**, and everyone selects **Ready to cook**.
+
+The Appwrite domain without a configured VITE_GAME_SERVER runs the shared room engine in the host tab. Keep it active throughout the round. Closing or reloading the host ends the room. Use this version only with trusted friends. Supabase Realtime broadcast topics use the room code and are public to anyone who knows it. The host controls the game and clients save their own rewards. This version has no anti-cheat or host migration. Free service quotas apply.
+
+Appwrite Account stores online profiles in preferences. The username maps to a synthetic address, so email password recovery is unavailable. Deploy only the built dist directory to the Appwrite static site. The client uses the public Supabase publishable key and no database tables. Local development and dedicated server builds still use Socket.IO and SQLite.
+
 ## Appwrite Sites and Railway
 
 Run the root Dockerfile as a single Railway service, set `GAME_ORIGIN=https://rojak-rojak.appwrite.network` and mount a volume at `/data` for SQLite. Use the service's HTTPS domain with target port matching `PORT` and check `/health`. The container only serves the API and multiplayer connections. Keep just one replica because the rooms live in memory. Check the free usage allowance before deploying.
