@@ -341,6 +341,8 @@ Not enough coins|Syiling tidak cukup|金币不足|நாணயங்கள் �
 Pay 50 & save · 2 left|Bayar 50 dan simpan · baki 2|支付 50 并保存 · 剩余 2 次|50 செலுத்திச் சேமி · மீதி 2
 Save · use 1|Simpan · guna 1|保存 · 消耗 1 次|சேமி · 1 பயன்படுத்தவும்
 Back|Kembali|返回|திரும்பு
+Turn your phone sideways|Pusing telefon anda|请横放手机|கைபேசியைத் திருப்பவும்
+Play in landscape. Turn on auto-rotate if needed.|Main secara melintang. Hidupkan putaran automatik jika perlu.|请使用横屏游玩。如有需要，请开启自动旋转。|கிடைமட்டமாக விளையாடவும். தேவைப்பட்டால் தானியங்கித் திருப்பத்தை இயக்கவும்.
 Room code not found.|Kod bilik tidak ditemui.|找不到房间代码。|அறைக் குறியீடு கிடைக்கவில்லை.
 This kitchen is full.|Dapur ini penuh.|此房间已满。|இந்தச் சமையலறை நிரம்பியுள்ளது.
 Enter a chef nickname.|Masukkan nama panggilan cef.|请输入厨师昵称。|சமையலர் புனைப்பெயரை உள்ளிடுங்கள்.

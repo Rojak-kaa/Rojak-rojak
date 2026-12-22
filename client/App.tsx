@@ -1,4 +1,5 @@
 import { LayoutEditor } from './LayoutEditor'
+import { usePhoneLandscape } from './phoneLandscape'
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import type { FormEvent, ReactNode } from 'react'
 import { io } from 'socket.io-client'
@@ -405,6 +406,20 @@ export default function App() {
   }, [profile?.id, profile?.outfitConfigured])
 
   const phase = room?.phase
+  const landscape = usePhoneLandscape(phase === 'briefing' || phase === 'playing')
+  const rotate = landscape.vertical && (phase === 'playing' || (phase === 'briefing' && landscape.waiting))
+  useEffect(() => {
+    if (phase === 'briefing' && landscape.waiting && !landscape.vertical) {
+      landscape.cancel()
+      lobby('briefed')
+    }
+  }, [phase, landscape.waiting, landscape.vertical])
+  useEffect(() => {
+    if (rotate && phase === 'playing') {
+      touchMovement.current = {x:0, y:0}
+      socket.emit('move', touchMovement.current)
+    }
+  }, [rotate, phase])
   useEffect(() => {
     if (phase !== 'playing') setLeaving(false)
     if (phase) window.scrollTo(0, 0)
@@ -509,7 +524,7 @@ export default function App() {
   const scene = townArt[period]
 
   function act(action: 'use' | 'work') {
-    if (!socket.connected || settings || leaving) return
+    if (!socket.connected || settings || leaving || rotate) return
     socket.emit('act', action)
     ping(sound, [380])
   }
@@ -647,9 +662,18 @@ export default function App() {
       <button className="back leave" onClick={leave}>{t("Back to main page")}</button>
     </main>}
 
-    {room?.phase === 'briefing' && <ServiceBriefing online={online} chef={chef} room={room} onReady={() => lobby('briefed')} onLeave={leave} error={error} />}
+    {rotate && <section className="rotate-phone" role="status">
+      <svg viewBox="0 0 96 96" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round">
+        <rect x="11" y="42" width="74" height="42" rx="8" /><path d="M74 60v6M25 30a28 28 0 0 1 51-7m-13 0 14 2 1-14" />
+      </svg>
+      <h2>{t('Turn your phone sideways')}</h2>
+      <p>{t('Play in landscape. Turn on auto-rotate if needed.')}</p>
+      {phase === 'briefing' ? <button className="button secondary" onClick={landscape.cancel}>{t('Back')}</button>
+        : <button className="button secondary" onClick={() => setLeaving(true)}>{t('Back to main page')}</button>}
+    </section>}
+    {room?.phase === 'briefing' && !rotate && <ServiceBriefing online={online} chef={chef} room={room} onReady={landscape.ready} onLeave={leave} error={error} />}
 
-    {room?.phase === 'playing' && room.game && <main className={'match' + (showTouchControls ? ' match-with-touch' : '')}>
+    {room?.phase === 'playing' && room.game && <main inert={rotate} className={'match' + (showTouchControls ? ' match-with-touch' : '')}>
       <aside className="order-rail" aria-labelledby="order-rail-title">
         <div className="order-rail-heading">
           <div className="shop-service-name">{room.shop ? SHOPS[room.shop].name : 'Rojak-rojak'}</div>
@@ -701,8 +725,8 @@ export default function App() {
       </div>
       {room.training && <span className="sr-only" role="status">{trainingPrompt}</span>}
       <div className="match-board"><Suspense fallback={<CanvasFallback />}><GameCanvas period={period} room={room} me={me} targetStation={roti?.target} trainingPrompt={trainingPrompt} touchDirection={() => touchMovement.current}
-        onMove={(x, y) => { if (socket.connected && !leaving) socket.volatile.emit('move', { x, y }) }} onAct={act} /></Suspense>
-        {showTouchControls && !leaving && <TouchControls onDirection={direction => { touchMovement.current = direction }} onAction={act} />}
+        onMove={(x, y) => { if (socket.connected && !leaving && !rotate) socket.volatile.emit('move', { x, y }) }} onAct={act} /></Suspense>
+        {showTouchControls && !leaving && !rotate && <TouchControls onDirection={direction => { touchMovement.current = direction }} onAction={act} />}
       </div>
       <div className="game-help">
         <span role="status">{!online ? t('Connection lost. Reconnecting…') : controlHint(t(notice || guidance(room, chef)), showTouchControls)}</span>

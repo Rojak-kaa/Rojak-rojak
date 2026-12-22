@@ -475,7 +475,7 @@ form .button { margin-top: 9px; }
 .match-with-touch .canvas-wrap canvas { transform: scale(1.08); }
 .match-with-touch .play-kitchen { gap: 3px; }
 .touch-controls {
-  --pad: clamp(96px, 27vmin, 150px);
+  --pad: clamp(132px, 38vmin, 198px);
   --key: clamp(52px, 15vmin, 80px);
   position: absolute; inset: 0; pointer-events: none;
   display: flex; justify-content: space-between; align-items: flex-end;
@@ -490,6 +490,7 @@ form .button { margin-top: 9px; }
 }
 .chef-stick {
   position: relative; width: var(--pad); height: var(--pad);
+  flex-shrink: 0;
   background: radial-gradient(circle, #fff9db14 48%, #25181238 50%, #25181221 65%, #fff8df4a 68%);
 }
 .chef-stick span {
@@ -510,6 +511,21 @@ form .button { margin-top: 9px; }
 .touch-actions svg { width: 41%; stroke: currentColor; fill: none; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 1px 2px #261309b3); }
 .touch-actions button:last-child { background: #9e371591; margin-bottom: calc(var(--key)*.54); }
 .touch-actions button:active { transform: scale(.94); background: #123a34c9; }
+.rotate-phone {
+  position: fixed; inset: 0; z-index: 100; display: grid; place-items: center;
+  align-content: center; gap: 16px; padding: 24px; text-align: center;
+  background: radial-gradient(ellipse at top, #167767, #093d36 85%); color: var(--cream);
+  overflow-y: auto; overscroll-behavior: contain;
+}
+.rotate-phone::before, .rotate-phone::after {
+  content: ""; position: absolute; inset: 0 0 auto; height: 28px;
+  background: var(--tiles); background-size: 24px 24px; border-bottom: 3px solid #efb847;
+}
+.rotate-phone::after { inset: auto 0 0; transform: rotate(180deg); }
+.rotate-phone svg { width: 100px; color: #ffcf68; }
+.rotate-phone h2 { max-width: 16ch; font: 400 2.25rem/1.08 var(--display); }
+.rotate-phone p { max-width: 28ch; font-weight: 750; }
+.rotate-phone .button { margin-top: 10px; }
 @media (orientation: landscape) and (max-height: 540px) {
   .match-with-touch { padding: 3px; gap: 4px; grid-template-columns: clamp(132px,21vw,184px) minmax(0,1fr); }
   .match-with-touch .kitchen-tools { gap: 4px; font-size: .73rem; }

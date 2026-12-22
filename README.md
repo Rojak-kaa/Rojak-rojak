@@ -39,6 +39,8 @@ Create a private room and share its code or invite link. Select aprons, have eve
 
 Drag the translucent joystick in any direction to move. A small drag walks safely, pushing to the rim builds up to a run, and releasing stops the chef. Tap **Use** to pick up, drop or serve and **Work** to prepare food. Touchscreens show these controls automatically. Toggle **On-screen controls** on any device.
 
+Phone gameplay requires landscape. Tap **Ready to cook** to request landscape mode. If the browser cannot rotate automatically, enable auto-rotate and turn your phone sideways. The match clock keeps running if you turn the phone upright during a round.
+
 A guest arrives at opening and then every 41, 26, 18 or 13.5 seconds for one to four connected chefs respectively. Each guest waits up to 35 seconds to order. Unattended guests count as missed. Training has no time limit.
 
 1. Walk to Orders on the green rug and press E to take the next order. The receipt and cooking timer appear. Chop marked ingredients before loading them.
