@@ -8,7 +8,7 @@ import { dishArt } from './dishArt'
 import { FINISH, INGREDIENTS, isSpill, nearestStation, SPAWNS, stationsFor } from '../shared/kitchen.mjs'
 import { drawChef, drawnIngredients, drawItem, drawStation, floor, TILE, WORLD_HEIGHT, WORLD_WIDTH } from './art'
 import { t } from './i18n'
-import { dicedChicken, ingredientIcon } from './ingredientIcons'
+import { choppedIcons, ingredientIcon } from './ingredientIcons'
 import breadIcon from './assets/bread-icon.png'
 import { drawEcoWalk, ecoPortrait, garmentHem, tintEcoPortrait, usesEcoPortrait } from './ecoPortrait'
 import type { Item, Player, Room } from './model'
@@ -74,7 +74,7 @@ class KitchenScene extends Phaser.Scene {
   preload() {
     for (const [id, src] of Object.entries(dishArt)) this.load.image('dish-' + id, src)
     this.load.image('bread-source', breadIcon)
-    this.load.image('diced-chicken', dicedChicken)
+    for (const [id, src] of Object.entries(choppedIcons)) this.load.image('chopped-' + id, src)
     this.load.image('eco-chef', ecoPortrait)
   }
 
@@ -91,7 +91,7 @@ class KitchenScene extends Phaser.Scene {
   private food(x: number, y: number, item: Item, size: number) {
     if (!item.name) return
     if (item.kind === 'dish') this.sprite(x, y, size * 1.3, 'dish-' + item.name)
-    else if (item.name === 'chicken' && item.kind === 'chopped') this.sprite(x, y, size, 'diced-chicken')
+    else if (item.kind === 'chopped' && choppedIcons[item.name]) this.sprite(x, y, size, 'chopped-' + item.name)
     else if (item.name === 'bread') this.sprite(x, y, size)
     else if (!drawnIngredients.has(item.name)) {
       this.icon(x, y, ingredientIcon(item.name), size * .82)
@@ -224,8 +224,7 @@ class KitchenScene extends Phaser.Scene {
       if (state && ['loaded','firstSide','finish','cooking'].includes(state.status)) {
         state.ingredients.forEach((id, i, all) => {
           const x = cx + (i - (all.length - 1) / 2) * 12
-          // Only chopped chicken can enter a recipe batch. The oven holds a separate raw item.
-          if (id === 'chicken') this.sprite(x, cy, 17, 'diced-chicken')
+          if (choppedIcons[id]) this.sprite(x, cy, 17, 'chopped-' + id)
           else this.icon(x, cy, ingredientIcon(id), 15)
         })
       }
