@@ -23,7 +23,9 @@ Each shop stocks only the ingredients needed for its own menu. Chicken Rice Shop
 
 Drink ingredients are along the left wall, with stoves and prep tables along the bottom. Fill drinks using a clean cup from **Cups**. Collect used cups at **Cup Return** and wash them at the sink. Food uses the separate plate stock.
 
-For **Roasted Chicken Rice**, put raw chicken in the Chicken Rice Shop’s **Oven** and press **Space**. Take out the roasted chicken before it burns, then combine it with roast glaze and fragrant rice at **Mix**.
+Service shuffles the menu after every dish has appeared once. Replaying in the same room starts with a different dish. Training keeps the chosen recipe.
+
+For **Chicken Rice**, chop chicken and add it to the stove with soy dressing and fragrant rice. For **Roasted Chicken Rice**, put whole or chopped chicken in the Chicken Rice Shop’s **Oven** and press **Work** or **Space**. Take out the roasted chicken before it burns, then combine it with roast glaze and fragrant rice at **Mix**.
 
 For a one-computer multiplayer test, open two or more separate tabs and enter a different nickname in each. Each tab uses a separate room session unless it inherited one from a duplicated tab.
 
@@ -41,7 +43,7 @@ Drag the translucent joystick in any direction to move. A small drag walks safel
 
 Phone gameplay requires landscape. Tap **Ready to cook** to request landscape mode. If the browser cannot rotate automatically, enable auto-rotate and turn your phone sideways. The match clock keeps running if you turn the phone upright during a round.
 
-Use **Edit controls** in the kitchen to drag each control and adjust its size with the slider. **Save** remembers your layout in this browser. **Reset** restores the defaults. Editing does not pause a multiplayer round, so try it in untimed training first.
+Before starting a round, open **Settings → Edit controls**. Drag each control and adjust its size with the slider. **Save** remembers your layout in this browser. **Reset** restores the defaults. You can still edit in the kitchen while the clock runs.
 
 The host counts down three seconds before each round. Timed rounds finish with a short “Time’s up!” banner and a chime if sound is enabled.
 

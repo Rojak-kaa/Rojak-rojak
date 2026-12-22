@@ -43,6 +43,7 @@ export function startMatch(room, now, countdown = 0) {
   room.stations = stationsFor(room.difficulty, room.training, room.shop, room.plan)
   room.blocked = new Set(room.stations.map(({ x, y }) => y * WIDTH + x))
   room.recipes = room.matchRules.pool.map(id => [id, recipeFor(room.difficulty, id)])
+  room.orderBag = []
   room.phase = 'playing'
   for (const player of room.players.values()) {
     const [x, y] = SPAWNS[player.color]
@@ -95,10 +96,31 @@ function advanceStation(room, state, now) {
   if (state.status === 'burned') state.item = null
 }
 
+// Shuffle a private copy so training, recipe matching and other rooms stay independent.
+function drawRecipe(room) {
+  const bag = room.orderBag
+  if (!bag.length) {
+    bag.push(...room.matchRules.pool)
+    for (let i = bag.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1))
+      ;[bag[i], bag[j]] = [bag[j], bag[i]]
+    }
+    const previous = room.game.sequence ? room.lastRecipe : room.lastOpener
+    if (bag.length > 1 && bag.at(-1) === previous) {
+      const j = Math.floor(Math.random() * (bag.length - 1))
+      ;[bag[bag.length - 1], bag[j]] = [bag[j], bag[bag.length - 1]]
+    }
+  }
+  room.lastRecipe = bag.pop()
+  if (!room.game.sequence) room.lastOpener = room.lastRecipe
+  return room.lastRecipe
+}
+
 function addOrder(room, now) {
   const game = room.game
   const rules = room.matchRules
-  const recipe = rules.pool[game.sequence % rules.pool.length]
+  if (!room.training && game.endsAt - now < 30000) return
+  const recipe = drawRecipe(room)
   const details = recipeFor(room.difficulty, recipe)
   const easy = details.ingredients.length === 2 && Math.round(rules.cook * METHODS[details.station].scale) < 5000
   const timeLimit = Math.min(rules.orderLife - (easy ? 26000 : 0), game.endsAt - now)
@@ -312,11 +334,12 @@ export function interact(room, player, start, now) {
         reset()
         return take(chicken)
       }
-      if (!start && item?.kind === 'raw' && item.name === 'chicken' && state.status === 'empty') {
+      if (!start && item?.name === 'chicken' && ['raw', 'chopped'].includes(item.kind) && state.status === 'empty') {
         Object.assign(state, { item, status: 'raw' })
         return take(null)
       }
-      return 'Load raw chicken with E, press Space to roast, then collect it with E.'
+      if (item?.name === 'soy') return 'Chicken Rice: add chopped chicken, soy dressing and fragrant rice at the stove.'
+      return 'Load whole or chopped chicken with E, press Space to roast, then collect it with E.'
     case 'pot':
     case 'grill':
     case 'mix':

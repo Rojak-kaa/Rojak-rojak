@@ -291,7 +291,9 @@ function guidance(room: Room, player?: Player) {
       if (state.status === 'roasting') return 'Roasting chicken · ' + remaining
       if (state.status === 'cooked') return 'E · Collect roasted chicken · Burns in ' + remaining
       if (state.status === 'burned') return 'Space · Clear burned chicken'
-      return state.status === 'raw' ? 'Space · Roast chicken' : 'E · Put raw chicken in the oven'
+      if (state.status === 'raw') return 'Space · Roast chicken'
+      if (player.item?.name === 'soy') return 'Chicken Rice: add chopped chicken, soy dressing and fragrant rice at the stove.'
+      return 'E · Put whole or chopped chicken in the oven'
     case 'crate': return 'E · Pick up ' + INGREDIENTS[station.id].name.toLowerCase()
     case 'counter': return 'E · Place or pick up an item'
     case 'board':
@@ -417,8 +419,9 @@ export default function App() {
     if (timesUp) ping(soundRef.current, [988,784,659,523,392,330,262], .15)
   }, [countdown,timesUp])
   useEffect(() => {
-    if (phase !== 'playing' && editing) controls.finish()
-  }, [phase,editing])
+    if (phase === 'playing' && settings) setSettings(false)
+    if (!settings && phase !== 'playing' && editing) controls.finish()
+  }, [phase,editing,settings])
   const landscape = usePhoneLandscape(phase === 'briefing' || phase === 'playing')
   const rotate = landscape.vertical && (phase === 'playing' || (phase === 'briefing' && landscape.waiting))
   useEffect(() => {
@@ -784,11 +787,27 @@ export default function App() {
     </main>}
 
     {phase !== 'playing' && (room || page !== 'home') && <footer className="site-footer"><div className="shell"><span>Rojak-rojak</span><span>Solo or with up to 4 chefs.</span></div></footer>}
-    {settings && <Dialog title={t('Settings')} close={() => setSettings(false)}><div className="setting-row"><div><strong>{t('Sound effects')}</strong><p>{t('Play cues for actions and successful orders.')}</p></div><button className="button secondary compact" aria-pressed={sound} onClick={toggleSound}>{t(sound ? 'On' : 'Off')}</button></div>
+    {settings && <Dialog title={t(editing ? 'Edit controls' : 'Settings')} close={() => {
+      if (editing) controls.cancel()
+      setSettings(false)
+    }}>
+      {editing ? <>
+        <div className="kitchen-tools preview-tools"><ControlTools controls={controls} /></div>
+        <div className="control-preview">
+          <TouchControls controls={controls} onDirection={() => {}} onAction={() => {}} />
+        </div>
+        <p>{t('Drag a control to move it. Use the slider to resize it.')}</p>
+      </> : <>
+      <div className="setting-row">
+        <strong>{t('On-screen controls')}</strong>
+        <button className="button secondary compact" onClick={() => controls.select('stick')}>{t('Edit controls')}</button>
+      </div>
+      <div className="setting-row"><div><strong>{t('Sound effects')}</strong><p>{t('Play cues for actions and successful orders.')}</p></div><button className="button secondary compact" aria-pressed={sound} onClick={toggleSound}>{t(sound ? 'On' : 'Off')}</button></div>
       <LanguagePicker value={language} change={value => {
         selectLanguage(value)
         if (profile) void accountRequest<Profile>('me', 'PATCH', { ...profile, language: value }).then(setProfile).catch(() => {})
       }} />
+      </>}
     </Dialog>}
     {shopMenu && !room && <Dialog title={SHOPS[shopMenu].name} close={() => setShopMenu(undefined)}>
       <div className="shop-picture" aria-hidden="true" />

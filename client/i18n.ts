@@ -251,6 +251,8 @@ Collect hot food before the burn countdown reaches zero. Use clean dishware to p
 Work at a station|Gunakan stesen|操作工作台|நிலையத்தைப் பயன்படுத்து
 On-screen controls|Kawalan pada skrin|屏幕操控|திரைக் கட்டுப்பாடுகள்
 Edit controls|Ubah kawalan|调整操控|கட்டுப்பாடுகளை மாற்று
+Chicken Rice: add chopped chicken, soy dressing and fragrant rice at the stove.|Nasi ayam: masukkan ayam cincang, sos kicap dan nasi wangi di dapur.|鸡饭要在炉灶加入切好的鸡肉、酱油和香饭。|சிக்கன் சாதத்திற்கு நறுக்கிய கோழி, சோயா சாஸ் மற்றும் மணமுள்ள சாதத்தை அடுப்பில் சேர்க்கவும்.
+E · Put whole or chopped chicken in the oven|E · Masukkan ayam seekor atau yang dipotong ke dalam ketuhar|E · 把整鸡或切好的鸡肉放入烤箱|E · முழு அல்லது நறுக்கிய கோழியை ஓவனில் வைக்கவும்
 Joystick|Kayu ria|摇杆|இயக்கக் குச்சி
 Size|Saiz|大小|அளவு
 Save|Simpan|保存|சேமி

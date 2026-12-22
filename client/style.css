@@ -542,6 +542,26 @@ form .button { margin-top: 9px; }
 .control-tools input { min-width:48px; flex:1; height:32px; accent-color:#ffc64b; touch-action:none; }
 .control-tools output { min-width:4ch; }
 .control-tools button:last-child { background:#ffca66; color:#412917; }
+.dialog:has(.control-preview) {
+  width:min(94vw, 980px); max-height:96dvh; padding:10px;
+  display:grid; gap:7px;
+}
+.dialog:has(.control-preview)::before { display:none; }
+.dialog:has(.control-preview) h2 { font-size:1.25rem; }
+.dialog:has(.control-preview) p { font-size:.83rem; margin:0; text-align:center; }
+.preview-tools { background:#134d46; border-radius:12px; padding:5px; }
+.preview-tools select { min-width:0; max-width:30%; }
+.control-preview {
+  position:relative; height:clamp(160px, calc(96dvh - 162px), 490px);
+  background:repeating-conic-gradient(#e8c59b 0 25%, #f8dfb7 0 50%) 0 0 / 13.333% 22.222%;
+  border-radius:12px; box-shadow:inset 0 0 0 4px #995a39;
+}
+@media (max-width:520px) {
+  .preview-tools .control-tools { flex-wrap:wrap; }
+  .preview-tools input { flex-basis:40%; }
+  .control-preview { height:53vw; }
+  .control-preview .touch-controls { --pad:24vw; --key:12vw; }
+}
 .round-banner {
   position:absolute; inset:0; z-index:4; display:grid; place-items:center;
   background:#162a2b77; color:#fff4c8; text-align:center;

@@ -157,7 +157,7 @@ test('real Socket.IO clients enforce room rules and synchronize movement, action
   assert.equal((await waiting).game, null)
   const playing = waitFor(c, state => state.phase === 'playing' && state.now >= state.game.startsAt)
   assert.equal((await command(c, 'briefed')).ok, true)
-  assert.equal((await playing).game.orders[0].recipe, 'nasiLemak')
+  assert.ok(DIFFICULTIES.Normal.pool.includes((await playing).game.orders[0].recipe))
   assert.match((await send(outsider, 'enter', { name: 'Guest', code })).error, /started/)
 
   const acquired = waitFor(b, state => state.players.find(player => player.id === host.id)?.item?.name === 'sambal')
@@ -210,7 +210,7 @@ test('real Socket.IO clients enforce room rules and synchronize movement, action
   await Promise.all([d, outsider].map(socket => command(socket, 'briefed')))
   const pairMatch = await pairStarted
   assert.equal(pairMatch.game.solo, false)
-  assert.equal(pairMatch.game.orders[0].recipe, 'kayaToast')
+  assert.ok(SHOPS.kopitiam.pool.includes(pairMatch.game.orders[0].recipe))
 })
 
 async function register(address, username) {
@@ -483,9 +483,12 @@ function verifyMenu(difficulty, rules, training = null, shop = null, stove = 'po
     assert.equal(room.phase, 'playing')
     assert.equal(game.orders.length, 1)
   }
-  for (const key of rules.pool) {
+  const remaining = new Set(rules.pool)
+  while (remaining.size) {
+    if (!game.orders.length) advance(game.nextOrder - now)
+    const key = game.orders[0].recipe
+    assert.ok(remaining.delete(key), 'Each recipe should appear once per shuffle')
     const recipe = recipeFor(difficulty, key)
-    if (!game.orders.some(order => order.recipe === key)) advance(game.nextOrder - now)
     assert.ok(game.orders.some(order => order.recipe === key), recipe.name + ' ticket should arrive')
     use(chefs[0], 'guests')
     assert.ok(game.orders.some(o => o.recipe === key && o.accepted))
@@ -505,6 +508,13 @@ function verifyMenu(difficulty, rules, training = null, shop = null, stove = 'po
       }
       if (ingredient === 'roastedChicken') {
         assert.match(act(chef, station), /Roast the raw chicken/)
+        if (stove === 'potB') {
+          use(chef, 'boardA')
+          use(chef, 'boardA', true)
+          advance(1500)
+          use(chef, 'boardA')
+          assert.equal(chef.item.kind, 'chopped')
+        }
         use(chef, 'oven')
         use(chef, 'oven', true)
         advance(4600)
@@ -634,23 +644,45 @@ test('more connected chefs shorten the interval and unattended customers leave',
   }
 })
 
+test('replays change the opening ticket and shuffles avoid back-to-back repeats', () => {
+  const room = { difficulty: 'Easy', shop: 'kopitiam', players: new Map([['chef', { color: 0, socketId: 'chef' }]]) }
+  const original = [...SHOPS.kopitiam.pool]
+  let previous
+  for (let round = 0; round < 8; round++) {
+    startMatch(room, 1000)
+    const game = room.game
+    const opener = game.orders[0].recipe
+    assert.notEqual(opener, previous)
+    previous = opener
+    let last = opener
+    for (let i = 0; i < original.length; i++) {
+      game.orders.length = 0
+      tickMatch(room, game.nextOrder, 0)
+      assert.notEqual(game.orders[0].recipe, last)
+      last = game.orders[0].recipe
+    }
+  }
+  assert.deepEqual(SHOPS.kopitiam.pool, original)
+})
+
 test('quick two-ingredient orders expire sooner and closing counts missed orders for the score and stars', () => {
   const chef = { color: 0, socketId: 'chef' }
   const room = { difficulty: 'Easy', players: new Map([['a', chef], ['b', { color: 1, socketId: 'b' }]]) }
   startMatch(room, 1000)
   const { game } = room
-  const [rice] = game.orders
-  Object.assign(chef, { x: 12.5, y: 4.5, item: { kind: 'dish', name: rice.recipe } })
+  const [first] = game.orders
+  Object.assign(chef, { x: 12.5, y: 4.5, item: { kind: 'dish', name: first.recipe } })
   assert.match(interact(room, chef, false, 1300), /no open ticket/)
   Object.assign(chef, { x: 11.5, y: 4.5 })
   assert.equal(interact(room, chef, false, 1600), '')
-  assert.equal(rice.accepted, true)
+  assert.equal(first.accepted, true)
   tickMatch(room, game.nextOrder, 0)
-  const ice = game.orders[1]
+  const rice = game.orders.find(o => o.recipe === 'nasiLemak')
+  const ice = game.orders.find(o => o.recipe === 'aisKacang')
   assert.equal(rice.easy, false)
   assert.equal(ice.easy, true)
   assert.ok(ice.timeLimit < rice.timeLimit)
-  Object.assign(chef, { x: 12.5, y: 4.5, item: { kind: 'dish', name: rice.recipe } })
+  Object.assign(chef, { x: 12.5, y: 4.5, item: { kind: 'dish', name: first.recipe } })
   assert.equal(interact(room, chef, false, game.lastArrival + 200), '')
   assert.equal(game.score, 1)
   assert.equal(serviceStars(game.served, game.missed), 6)

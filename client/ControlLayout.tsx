@@ -63,7 +63,11 @@ export function useControlLayout() {
       }
     }
   }
-  return {selected,select,layout,props,drag,finish,update,reset:()=>setLayout(defaults)}
+  function cancel() {
+    setLayout(load())
+    select(null)
+  }
+  return {selected,select,layout,props,drag,finish,cancel,update,reset:()=>setLayout(defaults)}
 }
 
 export type Controls = ReturnType<typeof useControlLayout>
