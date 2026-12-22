@@ -1,24 +1,11 @@
-import { FINISH, grades, DIFFICULTIES, HEIGHT, INGREDIENTS, METHODS, menuFor, isSpill, nearestSpill, nearestStation, recipeFor, RECIPES, SPAWNS, stationsFor, WIDTH } from '../shared/kitchen.mjs'
+import { RUN_UP, stepChef } from '../shared/movement.mjs'
+import { FINISH, grades, DIFFICULTIES, INGREDIENTS, METHODS, menuFor, isSpill, nearestSpill, nearestStation, recipeFor, RECIPES, SPAWNS, stationsFor, WIDTH } from '../shared/kitchen.mjs'
 
 const CHOP_TIME = 1500
 const WASH_TIME = 2200
 const FRY_TIME = 2600
 const ROAST_TIME = 4600
-const SPEED = 3.75
-const RUN_UP = .4
 const DIZZY_MS = 5000
-const RADIUS = 0.22
-
-function walkable(x, y, blocked) {
-  for (const dx of [-RADIUS, RADIUS]) {
-    for (const dy of [-RADIUS, RADIUS]) {
-      const col = Math.floor(x + dx)
-      const row = Math.floor(y + dy)
-      if (col < 1 || row < 1 || col >= WIDTH - 1 || row >= HEIGHT - 1 || blocked.has(row * WIDTH + col)) return false
-    }
-  }
-  return true
-}
 
 function crewSize(room) {
   return Math.max(1, [...room.players.values()].filter(p => p.socketId).length)
@@ -62,7 +49,7 @@ export function startMatch(room, now, countdown = 0) {
   room.phase = 'playing'
   for (const player of room.players.values()) {
     const [x, y] = SPAWNS[player.color]
-    Object.assign(player, { x, y, item: null, dx: 0, dy: 0, inputAt: 0, actionAt: 0, runTime: 0, dizzyUntil: 0, mop: null, droppedAt: null, facing: 1, served: 0 })
+    Object.assign(player, { x, y, item: null, dx: 0, dy: 0, inputAt: 0, inputStamp: 0, simulatedMs: 0, actionAt: 0, runTime: 0, dizzyUntil: 0, mop: null, droppedAt: null, facing: 1, served: 0 })
   }
   room.game = {
     startsAt: now,
@@ -183,22 +170,14 @@ export function tickMatch(room, now, delta) {
       if (isSpill(game.floorItems[key]?.item)) delete game.floorItems[key]
       player.mop = null
     }
+    player.simulatedMs += delta * 1000
     const length = Math.hypot(player.dx, player.dy)
     if (!length || !player.socketId || now - player.inputAt > 350 || player.dizzyUntil > now || player.mop) {
       player.runTime = 0
       continue
     }
-    // A short tap walks safely. Sustained movement accelerates to running speed.
-    const strength = Math.min(1, length)
-    const step = SPEED * delta * strength * (.65 + .35 * player.runTime / RUN_UP)
     const fromX = player.x, fromY = player.y
-    const dx = fromX + player.dx / length * step
-    const dy = fromY + player.dy / length * step
-    if (walkable(dx, player.y, room.blocked)) player.x = dx
-    if (walkable(player.x, dy, room.blocked)) player.y = dy
-    if (Math.abs(player.dx) > .04) player.facing = Math.sign(player.dx)
-    const travelled = Math.hypot(player.x - fromX, player.y - fromY)
-    player.runTime = strength < .8 || travelled < step * .9 ? 0 : Math.min(RUN_UP, player.runTime + delta)
+    const travelled = stepChef(player, delta, room.blocked)
     const key = Math.floor(player.y) * WIDTH + Math.floor(player.x)
     if (key === player.droppedAt) continue
     player.droppedAt = null

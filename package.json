@@ -6,7 +6,7 @@
     "dev": "concurrently -k -n kitchen,web \"node --watch server/index.js\" \"vite --host 0.0.0.0\"",
     "build": "tsc --noEmit && vite build",
     "start": "node server/index.js",
-    "test": "node --test server/integration.test.js"
+    "test": "node --experimental-strip-types --test server/integration.test.js server/chefMotion.test.ts"
   },
   "dependencies": {
     "@fontsource-variable/nunito": "^5.3.1",

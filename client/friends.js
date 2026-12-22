@@ -180,8 +180,12 @@ export function friendSocket(currentChef, earn) {
       }
       if(event==='move'){
         const now=Date.now()
-        if (!owner && lastMove && (data.x || data.y) && (lastMove.x || lastMove.y) && now-lastMove.time<85) return
-        if(lastMove?.x===data.x && lastMove.y===data.y && now-lastMove.time<125) return
+        if (lastMove) {
+          const change = Math.hypot(data.x-lastMove.x, data.y-lastMove.y)
+          if (!change && now-lastMove.time < 125) return
+          // Send turns, starts and releases immediately. Coalesce small joystick drift.
+          if (change < .25 && (data.x || data.y) && (lastMove.x || lastMove.y) && now-lastMove.time < 65) return
+        }
         lastMove={...data,time:now}
       }
       dispatch(event,data)

@@ -41,7 +41,7 @@ Create a private room and share its code or invite link. Select aprons, have eve
 
 Drag the translucent joystick in any direction to move. A small drag walks safely, pushing to the rim builds up to a run, and releasing stops the chef. Tap **Use** to pick up, drop or serve and **Work** to prepare food. Touchscreens show these controls automatically. Toggle **On-screen controls** on any device.
 
-Phone gameplay requires landscape. Tap **Ready to cook** to request landscape mode. If the browser cannot rotate automatically, enable auto-rotate and turn your phone sideways. The match clock keeps running if you turn the phone upright during a round.
+Phone gameplay requires landscape. Tap **Ready to cook** to request fullscreen and landscape mode. If an in-app browser keeps its toolbars visible, the kitchen fits the remaining area. If the browser cannot rotate automatically, enable auto-rotate and turn your phone sideways. The match clock keeps running if you turn the phone upright during a round.
 
 Before starting a round, open **Settings → Edit controls**. Drag each control and adjust its size with the slider. **Save** remembers your layout in this browser. **Reset** restores the defaults. You can still edit in the kitchen while the clock runs.
 

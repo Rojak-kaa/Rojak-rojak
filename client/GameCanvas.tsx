@@ -5,7 +5,8 @@ import Phaser from 'phaser'
 import { drawPuddle, sit, dizzy, mop } from './floorEffects'
 import { paintLighting, type Period } from './kitchenLighting'
 import { dishArt } from './dishArt'
-import { FINISH, INGREDIENTS, isSpill, nearestStation, SPAWNS, stationsFor } from '../shared/kitchen.mjs'
+import { FINISH, INGREDIENTS, isSpill, nearestStation, SPAWNS, stationsFor, WIDTH } from '../shared/kitchen.mjs'
+import { LocalMotion, RemoteMotion } from './chefMotion'
 import { drawChef, drawnIngredients, drawItem, drawStation, floor, TILE, WORLD_HEIGHT, WORLD_WIDTH } from './art'
 import { t } from './i18n'
 import { choppedIcons, ingredientIcon } from './ingredientIcons'
@@ -18,7 +19,7 @@ type Props = {
   period: Period
   room?: Room
   me?: string
-  onMove?: (x: number, y: number) => void
+  onMove?: (x: number, y: number, stamp: number) => void
   touchDirection?: () => Direction
   trainingPrompt?: string
   targetStation?: string
@@ -54,6 +55,11 @@ class KitchenScene extends Phaser.Scene {
   private stationTimers = new Map<string, Phaser.GameObjects.Text>()
   private positions = new Map<string, { x: number; y: number }>()
   private lastSent = 0
+  private lastDirection = {dx:0,dy:0}
+  private localMotion = new LocalMotion()
+  private remoteMotion = new Map<string, RemoteMotion>()
+  private blocked = new Set<number>()
+  private layout!: ReturnType<typeof stationsFor>
   private breadSprites: Phaser.GameObjects.Image[] = []
   private breadCount = 0
   private guideBubble?: Phaser.GameObjects.Graphics
@@ -140,6 +146,8 @@ class KitchenScene extends Phaser.Scene {
     }
     const room = this.current().room
     const layout = stationsFor(room?.difficulty ?? 'Hard', room?.training, room?.shop, room?.plan)
+    this.layout = layout
+    for (const station of layout) this.blocked.add(station.y * WIDTH + station.x)
     floor(this.add.graphics(), layout.find(station => station.kind === 'guests')!, room?.shop)
     this.lighting = this.textures.createCanvas('kitchen-light', WORLD_WIDTH, WORLD_HEIGHT)!
     this.updateLighting()
@@ -189,18 +197,27 @@ class KitchenScene extends Phaser.Scene {
   update(time: number, delta: number) {
     this.updateLighting()
     const { room, me, onMove, touchDirection, targetStation } = this.current()
-    if (onMove && time - this.lastSent >= 45) {
+    const input = {dx:0,dy:0,stamp:performance.now()}
+    if (onMove) {
       const down = (a: string, b: string) => Number(Boolean(this.keys?.[a].isDown || this.keys?.[b].isDown))
       const touch = touchDirection?.()
-      if (touch && (touch.x || touch.y)) onMove(touch.x, touch.y)
-      else onMove(down('D', 'RIGHT') - down('A', 'LEFT'), down('S', 'DOWN') - down('W', 'UP'))
-      this.lastSent = time
+      const analog = touch && (touch.x || touch.y)
+      input.dx = analog ? touch.x : down('D', 'RIGHT') - down('A', 'LEFT')
+      input.dy = analog ? touch.y : down('S', 'DOWN') - down('W', 'UP')
+      const changed = Math.hypot(input.dx-this.lastDirection.dx,input.dy-this.lastDirection.dy)
+      if (time-this.lastSent >= 48 || changed >= .25 || (changed && !input.dx && !input.dy)) {
+        onMove(input.dx,input.dy,input.stamp)
+        this.lastSent = time
+        this.lastDirection = input
+      }
     }
     const players = room?.players ?? demo
     const local = players.find(player => player.id === me)
-    const stations = stationsFor(room?.difficulty ?? 'Hard', room?.training, room?.shop, room?.plan)
+    const stations = this.layout
+    const predicted = local && room && onMove ? this.localMotion.sample(local,room.now,input,this.blocked) : undefined
     const spilled = room?.game && Object.values(room.game.floorItems).some(drop => isSpill(drop.item))
-    const active = local && nearestStation(local.x, local.y, stations)?.id
+    const focus = predicted ?? local
+    const active = focus && nearestStation(focus.x, focus.y, stations)?.id
     this.iconCount = 0
     this.breadCount = 0
     this.layer.clear()
@@ -270,6 +287,7 @@ class KitchenScene extends Phaser.Scene {
       label.destroy()
       this.labels.delete(id)
       this.positions.delete(id)
+      this.remoteMotion.delete(id)
       this.removePortrait(id)
     }
     const ordered = [...players].sort((a, b) => a.y - b.y)
@@ -282,12 +300,17 @@ class KitchenScene extends Phaser.Scene {
     for (const player of ordered) {
       const x = this.preview ? player.x + Math.sin(time / 1600 + player.color) * 0.7 : player.x
       const y = this.preview ? player.y + 0.7 + Math.cos(time / 1600 + player.color * 2) * 0.42 : player.y
-      const pos = this.positions.get(player.id) ?? { x, y }
-      const moving = Math.hypot(x - pos.x, y - pos.y) > 0.025
+      const previous = this.positions.get(player.id)
+      let pos = {x,y}
+      if (player.id === me && predicted) pos = predicted
+      else if (!this.preview && player.id !== me) {
+        const motion = this.remoteMotion.get(player.id) ?? new RemoteMotion()
+        this.remoteMotion.set(player.id, motion)
+        pos = motion.sample(player, now, delta)
+      }
+      const moving = !!previous && Math.hypot(pos.x-previous.x,pos.y-previous.y) > delta * .00035
       if (player.id === me) localMoving = moving
-      const blend = 1 - Math.exp(-delta / 65)
-      pos.x += (x - pos.x) * blend
-      pos.y += (y - pos.y) * blend
+      const facing = player.id === me && predicted ? predicted.facing : player.facing
       this.positions.set(player.id, pos)
       if (me === player.id) this.layer.lineStyle(2, 0xf16c3d).strokeEllipse(pos.x * TILE, pos.y * TILE + 14, 45, 17)
       const px = pos.x * TILE
@@ -315,11 +338,11 @@ class KitchenScene extends Phaser.Scene {
         else drawEcoWalk(portrait.texture.getContext(), portrait.tinted, portrait.phase, portrait.stride, garmentHem(outfit.garment))
         portrait.texture.refresh()
         this.layer.fillStyle(0x3b2637, 0.19).fillEllipse(px, py + 17, 38, 11)
-        portrait.image.setPosition(px, py + 20 + bounce * 0.35).setFlipX(player.facing < 0).setAlpha(player.connected ? 1 : 0.38)
+        portrait.image.setPosition(px, py + 20 + bounce * 0.35).setFlipX(facing < 0).setAlpha(player.connected ? 1 : 0.38)
         if (player.item && !player.mop) drawItem(this.layer, px + 27, py + 10 + bounce, player.item)
       } else {
         this.removePortrait(player.id)
-        drawChef(this.layer, player, px, py, time, moving)
+        drawChef(this.layer, {...player, facing}, px, py, time, moving)
       }
       if (player.item) this.food(px + (illustrated ? 27 : 20), py + 10 + bounce, player.item, 28)
       if (this.preview) continue
@@ -357,7 +380,7 @@ export default function GameCanvas(props: Props) {
     const game = new Phaser.Game({
       parent: parent.current, type: Phaser.CANVAS, transparent: true,
       width: WORLD_WIDTH, height: WORLD_HEIGHT,
-      scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
+      scale: { mode: preview ? Phaser.Scale.FIT : Phaser.Scale.NONE, autoCenter: preview ? Phaser.Scale.CENTER_BOTH : Phaser.Scale.NO_CENTER },
       input: { keyboard: !preview },
       scene: new KitchenScene(() => latest.current, preview)
     })

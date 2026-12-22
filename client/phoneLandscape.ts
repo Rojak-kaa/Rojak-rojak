@@ -33,7 +33,7 @@ export function usePhoneLandscape(active: boolean) {
   // Start from the player's tap. Some mobile browsers only lock in fullscreen.
   async function lock() {
     const orientation = screen.orientation as ScreenOrientation & { lock?: (mode: 'landscape') => Promise<void> }
-    if (!orientation?.lock || !matchMedia(phone).matches || requested.current) return
+    if (requested.current) return
     requested.current = true
     try {
       if (!document.fullscreenElement && document.fullscreenEnabled) {
@@ -44,6 +44,7 @@ export function usePhoneLandscape(active: boolean) {
         }
         full.current = true
       }
+      if (!orientation?.lock || !matchMedia(phone).matches) return
       await orientation.lock('landscape')
       if (requested.current) locked.current = true
       else orientation.unlock()

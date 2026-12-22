@@ -217,13 +217,16 @@ form .button { margin-top: 9px; }
 }
 .landing-hero { height: 100dvh; overflow: hidden; background: #142744; }
 .landing-scene { position: relative; height: 100%; }
-.landing-scene img { display: block; width: 100%; height: 100%; }
 .town-building { position: absolute; border-radius: 32%; background: transparent; touch-action: manipulation; }
 .town-building-chickenRice { inset: 9% 68% 55% 6%; }
 .town-building-mamak { inset: 9% 4% 56% 66%; }
 .town-building-hawker { inset: 47% 65% 11% 0; }
 .town-building-kopitiam { inset: 48% 1% 12% 68%; }
 .town-building-profile { inset: 21% 36% 38% 36%; }
+@media (orientation:landscape) and (max-height:550px) {
+  .landing-topbar .nav { min-height:42px; }
+  .town-building-mamak,.town-building-chickenRice { top:max(11%,44px); bottom:54%; }
+}
 @media (orientation: portrait) {
   .town-building-chickenRice { inset: 16% 54% 68% 4%; }
   .town-building-mamak { inset: 15% 3% 68% 53%; }
@@ -272,7 +275,16 @@ form .button { margin-top: 9px; }
 .practice-mode { color: var(--muted); font-size: .81rem; }
 .play-kitchen { grid-template-columns: minmax(0,1fr); min-width: 0; min-height: 0; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: 8px; }
 .match-board { min-height: 0; overflow: hidden; }
-.match-board .canvas-wrap { height: 100%; aspect-ratio: auto; }
+.match-board .canvas-wrap {
+  position:absolute; inset:0; height:100%; aspect-ratio:auto;
+  display:grid; place-items:center; container-type:size;
+}
+/* Fit the current grid cell even when a webview resizes without a window resize event. */
+.match-board .canvas-wrap canvas {
+  width:min(100cqw, 100cqh * 5 / 3) !important;
+  height:min(100cqh, 100cqw * 3 / 5) !important;
+  margin:0 !important;
+}
 .kitchen-tools, .game-help, .stock { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; color: #fff8e6; font-weight: 850; }
 .kitchen-tools { font-size: .88rem; }
 .stock { margin-right: auto; font-size: 1rem; }
@@ -293,14 +305,14 @@ form .button { margin-top: 9px; }
   .ticket { padding: 7px; }
   .play-kitchen { gap: 3px; }
 }
-@media (max-width: 680px) and (orientation: portrait) {
-  .match { grid-template-columns: minmax(0,1fr); grid-template-rows: auto 1fr; height: auto; min-height: 100dvh; }
+@media (orientation: portrait) {
+  .match { grid-template-columns: minmax(0,1fr); grid-template-rows: minmax(0,1fr) auto; }
   .match .order-rail-heading { grid-template-columns: 1fr 1fr; align-items: center; }
   .order-rail-heading h1 { display: none; }
   .match .ticket .recipe-ingredients { display: flex; }
   .match .ticket-heading { margin-block: 4px; }
-  .match .tickets { grid-auto-flow: column; grid-auto-columns: min(76vw, 260px); align-items: start; max-height: 32dvh; }
-  .match-board { width: 100%; aspect-ratio: 5 / 3; min-height: 145px; align-self: center; }
+  .match .tickets { grid-auto-flow: column; grid-auto-columns: min(76vw, 280px); align-items: start; }
+  .match-board { width: 100%; height: min(60vw, 58dvh); align-self: center; }
 }
 .account-form { min-width: 0; }
 .account-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; align-items: center; }
@@ -478,7 +490,8 @@ form .button { margin-top: 9px; }
   background:#ffde78; color:#572909; border:2px solid #fff4ce; border-radius:2rem;
   box-shadow:0 3px 0 #813d1d; padding:.35em .85em; font:1.1rem var(--display); white-space:nowrap;
 }
-.match-with-touch .canvas-wrap canvas { transform: scale(1.08); }
+.match-with-touch .canvas-wrap canvas { transform: scale(1.07); }
+.match { padding-left:max(6px,env(safe-area-inset-left)); padding-right:max(6px,env(safe-area-inset-right)); }
 .match-with-touch .play-kitchen { gap: 3px; }
 .touch-controls {
   --pad: clamp(132px, 38vmin, 198px);
@@ -531,7 +544,7 @@ form .button { margin-top: 9px; }
 .rotate-phone p { max-width: 28ch; font-weight: 750; }
 .rotate-phone .button { margin-top: 10px; }
 @media (orientation: landscape) and (max-height: 540px) {
-  .match-with-touch { padding: 3px; gap: 4px; grid-template-columns: clamp(132px,21vw,184px) minmax(0,1fr); }
+  .match-with-touch { padding-block: 3px; gap: 4px; grid-template-columns: clamp(132px,21vw,184px) minmax(0,1fr); }
   .match-with-touch .kitchen-tools { gap: 4px; font-size: .73rem; }
   .match-with-touch .stock > span, .match-with-touch .kitchen-tools button { padding: 4px 6px; }
   .match-with-touch .game-help { padding: 1px 5px; }

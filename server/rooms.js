@@ -12,8 +12,8 @@ export function runRooms(io, accounts, { origin, newCode, newToken }) {
   function snapshot(room, now = Date.now()) {
     return {
       code: room.code, host: room.host, phase: room.phase, difficulty: room.difficulty, solo: room.solo, training: room.training, shop: room.shop, plan: room.plan, now,
-      players: [...room.players.values()].map(({ id, name, color, outfit, ready, socketId, x, y, facing, item, served, dizzyUntil, mop }) =>
-        ({ id, name, color, outfit, ready, connected: Boolean(socketId), x, y, facing, item, served, dizzyUntil, mop })),
+      players: [...room.players.values()].map(({ id, name, color, outfit, ready, socketId, x, y, facing, item, served, dizzyUntil, mop, inputStamp, simulatedMs, runTime }) =>
+        ({ id, name, color, outfit, ready, connected: Boolean(socketId), x, y, facing, item, served, dizzyUntil, mop, inputStamp, simulatedMs, runTime })),
       game: room.game, opening: room.opening
     }
   }
@@ -175,7 +175,9 @@ export function runRooms(io, accounts, { origin, newCode, newToken }) {
       const { room, player } = membership()
       if (!acceptsInput(room)) return
       if (![data?.x, data?.y].every(axis => Number.isFinite(axis) && Math.abs(axis) <= 1)) return
-      Object.assign(player, { dx: data.x, dy: data.y, inputAt: Date.now() })
+      // Echo client time only for rendering. Movement always uses the host clock.
+      Object.assign(player, { dx: data.x, dy: data.y, inputAt: Date.now(),
+        inputStamp: Number.isFinite(data.stamp) ? data.stamp : 0, simulatedMs: 0 })
     })
 
     socket.on('act', action => {
