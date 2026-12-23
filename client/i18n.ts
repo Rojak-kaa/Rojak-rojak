@@ -105,6 +105,7 @@ Chef nickname|Nama panggilan cef|厨师昵称|சமையலர் புனை
 Language|Bahasa|语言|மொழி
 Profile & outfit|Profil dan pakaian|个人资料与服装|சுயவிவரமும் உடையும்
 Your profile|Profil anda|你的个人资料|உங்கள் சுயவிவரம்
+Explore the village to discover shops!|Jelajahi kampung untuk mencari kedai!|探索村庄，发现美食小店！|கிராமத்தைச் சுற்றிப் பார்த்து கடைகளைக் கண்டுபிடியுங்கள்!
 Design your chef|Reka cef anda|设计你的厨师|உங்கள் சமையலரை வடிவமைக்கவும்
 Save and continue|Simpan dan teruskan|保存并继续|சேமித்துத் தொடரவும்
 Traditional clothing|Pakaian tradisional|传统服装|பாரம்பரிய உடை

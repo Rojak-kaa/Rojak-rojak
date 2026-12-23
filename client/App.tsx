@@ -24,17 +24,10 @@ import { coinsPerDish } from '../shared/home.mjs'
 import './home.css'
 import { townTime } from '../shared/townTime.mjs'
 import day from './assets/town-day.png'
-import dayPortrait from './assets/town-day-portrait.png'
 import dusk from './assets/town-dusk.png'
-import duskPortrait from './assets/town-portrait.png'
 import night from './assets/town-night.png'
-import nightPortrait from './assets/town-night-portrait.png'
 
-const townArt = {
-  day: { landscape: day, portrait: dayPortrait, light: 'in sunshine' },
-  dusk: { landscape: dusk, portrait: duskPortrait, light: 'at sunset' },
-  night: { landscape: night, portrait: nightPortrait, light: 'under a full moon' }
-}
+const townArt = {day, dusk, night}
 
 function useTownTime() {
   const [period, setPeriod] = useState(townTime)
@@ -587,13 +580,17 @@ export default function App() {
 
   const grade = gradeFor(profile.totalScore)
   return <div className="site" data-period={period} data-shop={room?.shop ?? shopMenu ?? undefined}>
-    {phase !== 'playing' && <header className={onLanding ? 'topbar landing-topbar' : 'topbar'}>
+    {phase !== 'playing' && <header className={onLanding ? 'village-header' : 'topbar'}>
       <div className="shell nav">
         <button className="brand" onClick={() => { if (!room) { setPage('home'); window.scrollTo(0, 0) } }} aria-label="Rojak-rojak home">
           <span className="brand-icon">♨</span><span>Rojak-rojak</span>
         </button>
         <div className="nav-actions">
-          {!room && <button className="career-badge" onClick={openProfile} title={t('Your profile')}>
+          {onLanding ? <button className="chef-card" onClick={openProfile} title={t('Your profile')}>
+            <strong>{t(grade.name)} <svg aria-hidden="true" viewBox="0 0 32 30" fill="#fffdf4" stroke="currentColor" strokeWidth="1.6"><path d="M7 17C-3 15 1 2 10 5Q16-3 22 5C31 2 35 15 25 17V27H7ZM7 22H25M12 22V16M20 22V16"/></svg></strong>
+            <span>{t('Total score')}: {profile.totalScore}</span>
+            <b><i aria-hidden="true" />{profile.coins}</b>
+          </button> : !room && <button className="career-badge" onClick={openProfile} title={t('Your profile')}>
             <span aria-hidden="true">🏆</span><span>{t(grade.name)}<small>{t('Total score')} · {profile.totalScore}　🪙 {profile.coins}</small></span>
           </button>}
           <button className="icon-btn" aria-label={sound ? 'Mute sound' : 'Unmute sound'} aria-pressed={sound} onClick={toggleSound}>
@@ -603,7 +600,8 @@ export default function App() {
           </button>
           <button className="icon-btn gear" aria-label="Settings" onClick={() => setSettings(true)}>
             <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
-              <path d="M3 7h3m6 0h9M3 17h9m6 0h3"/><circle cx="9" cy="7" r="3"/><circle cx="15" cy="17" r="3"/>
+              {onLanding ? <path d="M10 2h4l.6 2.5 2.2.9L19 4l2 3-1.2 2.2.8 2.1L23 12l-1 3.5-2.6.2-1.4 1.8.5 2.5-3.4 1.6-1.7-2h-2.8l-1.7 2L5.5 20l.5-2.5-1.4-1.8-2.6-.2L1 12l2.4-.7.8-2.1L3 7l2-3 2.2 1.4 2.2-.9ZM15.5 12a3.5 3.5 0 1 0-7 0 3.5 3.5 0 1 0 7 0" fill="currentColor" fillRule="evenodd" strokeWidth="1"/> :
+                <><path d="M3 7h3m6 0h9M3 17h9m6 0h3"/><circle cx="9" cy="7" r="3"/><circle cx="15" cy="17" r="3"/></>}
             </svg>
           </button>
         </div>
@@ -614,15 +612,14 @@ export default function App() {
       <section className="landing-hero" aria-labelledby="landing-title">
         <h1 id="landing-title" className="sr-only">Malaysian Food Town</h1>
         <div className="landing-scene">
-          <picture>
-            <source media="(orientation: portrait)" srcSet={scene.portrait} />
-            <img src={scene.landscape} alt={`Four food shops around a kampung house in Kuala Lumpur ${scene.light}.`} width="1672" height="941" fetchPriority="high" />
-          </picture>
+          <div className="village-art" aria-hidden="true" />
+          {period !== 'night' && <div className="village-sun" aria-hidden="true" />}
           {Object.entries(SHOPS).map(([id, shop]) => <button key={id} type="button" className={'town-building town-building-' + id}
             aria-label={t(shop.name)} disabled={pending}
-            onClick={() => { setError(''); setShopMenu(id) }} />)}
+            onClick={() => { setError(''); setShopMenu(id) }}><span>{id==='chickenRice' ? 'Nasi Ayam' : shop.name}</span></button>)}
           <button type="button" className="town-building town-building-profile" aria-label={t('Your profile')} onClick={openProfile} />
         </div>
+        <p className="village-hint">{t('Explore the village to discover shops!')}</p>
       </section>
     </main>}
 
@@ -772,7 +769,7 @@ export default function App() {
         {!showTouchControls && <div><kbd>WASD</kbd> {t('Move')}　<kbd>E</kbd> {t('Use')}　<kbd>Space</kbd> {t('Work')}</div>}
       </div>
       </section>
-      {leaving && <LeaveKitchen image={scene.landscape} clock={room.training ? null : formatTime(roundLeft)}
+      {leaving && <LeaveKitchen image={scene} clock={room.training ? null : formatTime(roundLeft)}
         team={!room.solo && room.players.length > 1} stay={() => setLeaving(false)} leave={leave} />}
     </main>}
 
