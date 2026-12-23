@@ -202,6 +202,8 @@ TIME LEFT|BAKI MASA|剩余时间|மீதமுள்ள நேரம்
 Score|Markah|得分|மதிப்பெண்
 Total score|Jumlah markah|总分|மொத்த மதிப்பெண்
 Orders served|pesanan disaji|份订单已上菜|ஆர்டர்கள் பரிமாறப்பட்டன
+Serve first|Hidang dahulu|优先上菜|முதலில் பரிமாறு
+Selected|Dipilih|已选择|தேர்ந்தெடுக்கப்பட்டது
 Speed bonus|Bonus pantas|快速上菜奖励|வேக போனஸ்
 Optional order|Pesanan pilihan|可选订单|விருப்ப ஆர்டர்
 Orders missed|pesanan terlepas|份订单未完成|ஆர்டர்கள் தவறின

@@ -180,11 +180,13 @@ export function runRooms(io, accounts, { origin, newCode, newToken }) {
         inputStamp: Number.isFinite(data.stamp) ? data.stamp : 0, simulatedMs: 0 })
     })
 
-    socket.on('act', action => {
+    socket.on('act', data => {
       const { room, player } = membership()
+      const action = typeof data === 'string' ? data : data?.action
+      const preferredOrder = Number.isSafeInteger(data?.orderId) ? data.orderId : undefined
       if (!acceptsInput(room) || !['use', 'work'].includes(action)) return
       const servedBefore = player.served
-      const notice = interact(room, player, action === 'work', Date.now())
+      const notice = interact(room, player, action === 'work', Date.now(), preferredOrder)
       if (player.served > servedBefore) accounts.serve(room, player)
       if (notice) socket.emit('notice', notice)
       else publish(room)

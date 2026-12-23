@@ -21,7 +21,9 @@ Open **Hawker Centre** and select **Training** to practise Fruit Rojak, Nasi Lem
 
 Each shop stocks only the ingredients needed for its own menu. Chicken Rice Shop serves chicken rice dishes, barley water, and iced liang teh. Mamak serves roti, mee goreng, teh tarik, nasi kandar, and ayam paprik. Hawker Centre serves ban mee, chicken rice, char kway teow, curry laksa, and fruit rojak. Kopitiam serves kaya butter toast, black coffee, white coffee, and half-boiled eggs.
 
-The kitchen starts with three plates for one chef, five for two, seven for three or nine for four. Drink stations always start with three cups. Everyone shares this stock. Fill drinks using a clean cup from **Cups**. Collect used cups at **Cup Return** and plates at **Return**, then wash them at the sink to reuse them.
+The kitchen starts with three plates for one chef, five for two, seven for three or nine for four. Drink stations start with the same number of cups. Everyone shares this stock. Collect used cups at **Cup Return** and plates at **Return**, then wash them at the sink to reuse them.
+
+Serve accepted orders in any order. When two or more are open, tap **Serve first** on a receipt to choose which customer gets a matching dish, even if several ordered the same thing. Tap again to clear your choice. Each chef chooses independently. Other dishes still go to the oldest matching open ticket.
 
 Service shuffles the menu after every dish has appeared once. Replaying in the same room starts with a different dish. Training keeps the chosen recipe.
 

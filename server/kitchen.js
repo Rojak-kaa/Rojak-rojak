@@ -51,12 +51,13 @@ export function startMatch(room, now, countdown = 0) {
     const [x, y] = SPAWNS[player.color]
     Object.assign(player, { x, y, item: null, dx: 0, dy: 0, inputAt: 0, inputStamp: 0, simulatedMs: 0, actionAt: 0, runTime: 0, dizzyUntil: 0, mop: null, droppedAt: null, facing: 1, served: 0 })
   }
+  const extraSets = 2 * (crewSize(room) - 1)
   room.game = {
     startsAt: now,
     solo, duration: rules.duration, orderLife: room.matchRules.orderLife, endsAt: now + rules.duration, lastArrival: now, nextOrder: now + arrivalDelay(room), sequence: 0,
     score: 0, speedBonus: 0, bonusUntil: 0, served: 0, missed: 0, streak: 0, bestStreak: 0,
-    clean: rules.plates + 2 * (crewSize(room) - 1), dirty: 0,
-    cleanCups: room.stations.some(station => station.kind === 'cups') ? rules.cups : 0, dirtyCups: 0,
+    clean: rules.plates + extraSets, dirty: 0,
+    cleanCups: room.stations.some(station => station.kind === 'cups') ? rules.cups + extraSets : 0, dirtyCups: 0,
     orders: [], floorItems: {}, stations: Object.fromEntries(room.stations.map(({ id }) => [id, { item: null, ingredients: [], status: 'empty', until: 0 }]))
   }
   addOrder(room, now)
@@ -217,7 +218,7 @@ function dropOrPickUp(floorItems, player) {
   return ''
 }
 
-export function interact(room, player, start, now) {
+export function interact(room, player, start, now, preferredOrder) {
   const game = room.game
   if (!room.training && now >= game.endsAt) return 'Time is up.'
   if (now < player.dizzyUntil || player.mop || !beginAction(player, now)) return ''
@@ -439,7 +440,9 @@ export function interact(room, player, start, now) {
       return 'Place dirty dishware with E, then wash with Space.'
     case 'serve': {
       if (start || item?.kind !== 'dish') return 'Bring a plated dish and serve with E.'
-      const index = game.orders.findIndex(order => order.accepted && order.recipe === item.name && order.expiresAt > now)
+      const matches = order => order.accepted && order.recipe === item.name && order.expiresAt > now
+      let index = game.orders.findIndex(order => order.id === preferredOrder && matches(order))
+      if (index < 0) index = game.orders.findIndex(matches)
       if (index < 0) return 'There is no open ticket for this dish.'
       const [ticket] = game.orders.splice(index, 1)
       game.streak++

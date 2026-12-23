@@ -531,7 +531,13 @@ export default function App() {
   }
 
   const chef = room?.players.find(player => player.id === me)
-  const roti = room?.phase === 'playing' ? rotiGuide(room, chef, showTouchControls) : undefined
+  const [preferredOrder, setPreferredOrder] = useState<number>()
+  const accepted = room?.game?.orders.filter(order => order.accepted) ?? []
+  const selectedOrder = accepted.find(order => order.id === preferredOrder)
+  useEffect(() => {
+    if (!selectedOrder || phase !== 'playing') setPreferredOrder(undefined)
+  }, [selectedOrder?.id, phase])
+  const roti = room?.phase === 'playing' ? rotiGuide(room, chef, showTouchControls, selectedOrder?.id) : undefined
   const trainingPrompt = room?.phase === 'playing' && chef ? trainingGuide(room, chef, showTouchControls) : ''
   const host = room?.host === me
   const canStart = Boolean(room?.players.length && room.players.every(player => player.ready && player.connected))
@@ -543,7 +549,7 @@ export default function App() {
 
   function act(action: 'use' | 'work') {
     if (!socket.connected || settings || leaving || rotate || blocked) return
-    socket.emit('act', action)
+    socket.emit('act', selectedOrder && action === 'use' ? {action, orderId:selectedOrder.id} : action)
     ping(sound, [380])
   }
 
@@ -711,13 +717,20 @@ export default function App() {
             <strong>{customers[order.customer ?? order.id % 4]} {t(order.optional ? 'Optional order' : 'Take order')} {!room.training && formatTime(remaining)}</strong>
             <p>{t('Go to Orders on the green rug and press {use}.').replace('{use}', showTouchControls ? t('Use') : 'E')}</p>
           </article>
-          return <article className={'ticket ' + (remaining <= 15000 ? 'ticket-urgent' : '')} key={order.id}>
+          const selected = order.id === selectedOrder?.id
+          return <article className={'ticket ' + (remaining <= 15000 ? 'ticket-urgent' : '')} data-selected={selected} key={order.id}>
             <div className="receipt-header"><span>#{String(order.id).padStart(3, '0')} {order.easy && !room.training && <span title={t('Quick order')} aria-label={t('Quick order')}>⚡</span>}</span>
               {!room.training && <span className="ticket-clock" role="timer" aria-label={t('TIME LEFT')}>{formatTime(remaining)}</span>}
             </div>
             {!room.training && <progress value={Math.max(0, remaining)} max={order.timeLimit} aria-label={recipe.name + ' time remaining'} />}
             {order.bonusDeadline && room.now < order.bonusDeadline && <div className="bonus-timer">⚡ +1 {t('Speed bonus')} · {formatTime(order.bonusDeadline - room.now)}</div>}
             <div className="ticket-heading dish-line"><img src={dishArt[order.recipe]} alt="" /><strong>1 × {recipe.name}</strong></div>
+            {accepted.length > 1 && <button type="button" className="ticket-priority" aria-pressed={selected}
+              aria-label={t('Serve first') + ' #' + order.id + ' · ' + recipe.name}
+              onClick={event => {
+                setPreferredOrder(selected ? undefined : order.id)
+                if (event.detail) event.currentTarget.blur()
+              }}>{selected ? '✓ ' + t('Selected') : t('Serve first')}</button>}
             {roti?.order === order.id && <div className="roti-next" role="status">{roti.text}</div>}
             <RecipeIngredients ingredients={recipe.ingredients} />
             {order.recipe === 'aisKacang' && <strong>{t('CRUSH')} 🧊 × 3 · {showTouchControls ? t('Work') : 'Space'}</strong>}

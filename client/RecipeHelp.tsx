@@ -10,12 +10,13 @@ export function isRoti(id: string) {
 
 // A shared grill can only make one roti at a time. Follow the actual batch
 // before suggesting ingredients for the next ticket.
-export function rotiGuide(room: Room, chef: Player | undefined, touch: boolean) {
+export function rotiGuide(room: Room, chef: Player | undefined, touch: boolean, preferredOrder?: number) {
   const game = room.game
   const grill = game?.stations.grill
   if (!game || !grill || !chef) return
   const held = chef.item
   const orders = game.orders.filter(o => o.accepted && isRoti(o.recipe))
+    .sort((a,b) => Number(b.id === preferredOrder) - Number(a.id === preferredOrder))
   const order = orders.find(o => held?.kind === 'dish' && held.name === o.recipe)
     ?? orders.find(o => grill.recipe === o.recipe)
     ?? orders.find(o => grill.ingredients.length && grill.ingredients.every(id => RECIPES[o.recipe].ingredients.includes(id)))

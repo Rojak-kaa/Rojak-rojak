@@ -268,6 +268,12 @@ form .button { margin-top: 9px; }
 .ticket .recipe-ingredients li { background: transparent; }
 .chop-first { display: inline-block; margin-inline-start: 4px; padding: 1px 4px; border-radius: 4px; color: #763014; background: #ffe1a9; font-size: .8em; }
 .ticket-urgent { background: #ffebe5; }
+.ticket[data-selected=true] { outline: 3px solid #087665; outline-offset: -2px; }
+.ticket-priority {
+  width:100%; min-height:34px; margin:0 0 6px; border-radius:9px;
+  border:2px solid #087665; background:#e2f6ed; color:#074e44; font-weight:900;
+}
+.ticket-priority[aria-pressed=true], .ticket-priority:hover { background:#086559; color:white; }
 .ticket-urgent::after { background-image: linear-gradient(135deg, #ffebe5 50%, transparent 0), linear-gradient(225deg, #ffebe5 50%, transparent 0); }
 .practice-mode { color: var(--muted); font-size: .81rem; }
 .play-kitchen { grid-template-columns: minmax(0,1fr); min-width: 0; min-height: 0; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: 8px; }

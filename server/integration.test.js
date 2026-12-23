@@ -591,7 +591,7 @@ function verifyMenu(difficulty, rules, training = null, shop = null, stove = 'po
     advance(2200)
     assert.equal(game.clean, 7)
     assert.equal(game.dirty, 0)
-    if (drink) assert.equal(game.cleanCups, rules.cups)
+    if (drink) assert.equal(game.cleanCups, 7)
   }
   assert.equal(game.served, rules.pool.length)
   assert.equal(game.bestStreak, rules.pool.length)
@@ -647,13 +647,41 @@ test('more connected chefs shorten the interval and unattended customers leave',
   }
 })
 
-test('each extra chef adds two plates at round start while cups stay at three', () => {
+test('each extra chef adds two plates and two cups at round start', () => {
   for (const [i, plates] of [3,5,7,9].entries()) {
     const chefs = Array.from({length:i+1}, (_, color) => ({color, socketId:String(color)}))
     const room = {difficulty:'Easy', shop:'kopitiam', players:new Map(chefs.entries())}
     startMatch(room, 1000)
     assert.equal(room.game.clean, plates)
-    assert.equal(room.game.cleanCups, 3)
+    assert.equal(room.game.cleanCups, plates)
+  }
+})
+
+test('either serve counter accepts later tickets and respects matching selections only', () => {
+  for (const station of ['serve','serveRight']) {
+    const chef = {color:0, socketId:'chef'}
+    const room = {difficulty:'Easy', shop:'kopitiam', players:new Map([[0,chef]])}
+    startMatch(room, 1000)
+    const [x,y] = stationPaths(room.stations)[station]
+    const {game} = room
+    game.orders = ['kayaToast','blackCoffee','blackCoffee','blackCoffee','whiteCoffee'].map((recipe,i) =>
+      ({id:i+1, recipe, accepted:i!==3, expiresAt:30000}))
+    Object.assign(chef, {x,y})
+    let now = 1500
+    function deliver(name, selected) {
+      chef.item = {kind:'dish', name}
+      now += 300
+      return interact(room,chef,false,now,selected)
+    }
+    assert.equal(deliver('whiteCoffee'), '')
+    assert.equal(deliver('blackCoffee',3), '')
+    assert.deepEqual(game.orders.map(o=>o.id), [1,2,4])
+    assert.equal(deliver('blackCoffee',1), '')
+    assert.deepEqual(game.orders.map(o=>o.id), [1,4])
+    assert.match(deliver('blackCoffee',4), /no open ticket/)
+    assert.equal(game.served,3)
+    assert.equal(game.dirtyCups,3)
+    assert.equal(game.dirty,0)
   }
 })
 
