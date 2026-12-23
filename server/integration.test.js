@@ -589,9 +589,9 @@ function verifyMenu(difficulty, rules, training = null, shop = null, stove = 'po
     use(chefs[2], 'sink')
     use(chefs[2], 'sink', true)
     advance(2200)
-    assert.equal(game.clean, rules.plates)
+    assert.equal(game.clean, 7)
     assert.equal(game.dirty, 0)
-    if (drink) assert.equal(game.cleanCups, rules.plates)
+    if (drink) assert.equal(game.cleanCups, rules.cups)
   }
   assert.equal(game.served, rules.pool.length)
   assert.equal(game.bestStreak, rules.pool.length)
@@ -647,23 +647,42 @@ test('more connected chefs shorten the interval and unattended customers leave',
   }
 })
 
-test('the team shares three plates and three cups, with no fourth pickup', () => {
-  const chefs = Array.from({length:4}, (_, color) => ({color, socketId:String(color)}))
-  const room = {difficulty:'Easy', shop:'kopitiam', players:new Map(chefs.entries())}
+test('each extra chef adds two plates at round start while cups stay at three', () => {
+  for (const [i, plates] of [3,5,7,9].entries()) {
+    const chefs = Array.from({length:i+1}, (_, color) => ({color, socketId:String(color)}))
+    const room = {difficulty:'Easy', shop:'kopitiam', players:new Map(chefs.entries())}
+    startMatch(room, 1000)
+    assert.equal(room.game.clean, plates)
+    assert.equal(room.game.cleanCups, 3)
+  }
+})
+
+test('solo stock can be emptied and returned', () => {
+  const chef = {color:0, socketId:'solo'}
+  const room = {difficulty:'Easy', shop:'chickenRice', players:new Map([[0, chef]])}
   startMatch(room, 1000)
   const paths = stationPaths(room.stations)
   let now = 1500
+  function use(id) {
+    const [x,y] = paths[id]
+    Object.assign(chef, {x,y})
+    return interact(room, chef, false, now += 250)
+  }
+  const tables = room.stations.filter(s => s.kind === 'counter').slice(0,3)
+  assert.equal(tables.length, 3)
   for (const [station, stock] of [['plates','clean'], ['cups','cleanCups']]) {
-    const [x,y] = paths[station]
     assert.equal(room.game[stock], 3)
-    for (const chef of chefs) Object.assign(chef, {x,y})
-    for (const chef of chefs.slice(0,3)) assert.equal(interact(room, chef, false, now), '')
+    for (const table of tables) {
+      assert.equal(use(station), '')
+      assert.equal(use(table.id), '')
+    }
     assert.equal(room.game[stock], 0)
-    assert.match(interact(room, chefs[3], false, now), /restock/)
-    assert.equal(chefs[3].item, null)
-    now += 500
-    for (const chef of chefs.slice(0,3)) assert.equal(interact(room, chef, false, now), '')
-    now += 500
+    assert.match(use(station), /restock/)
+    assert.equal(chef.item, null)
+    for (const table of tables) {
+      assert.equal(use(table.id), '')
+      assert.equal(use(station), '')
+    }
     assert.equal(room.game[stock], 3)
   }
 })

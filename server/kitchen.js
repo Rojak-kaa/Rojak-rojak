@@ -54,8 +54,9 @@ export function startMatch(room, now, countdown = 0) {
   room.game = {
     startsAt: now,
     solo, duration: rules.duration, orderLife: room.matchRules.orderLife, endsAt: now + rules.duration, lastArrival: now, nextOrder: now + arrivalDelay(room), sequence: 0,
-    score: 0, speedBonus: 0, bonusUntil: 0, served: 0, missed: 0, streak: 0, bestStreak: 0, clean: rules.plates, dirty: 0,
-    cleanCups: room.stations.some(station => station.kind === 'cups') ? rules.plates : 0, dirtyCups: 0,
+    score: 0, speedBonus: 0, bonusUntil: 0, served: 0, missed: 0, streak: 0, bestStreak: 0,
+    clean: rules.plates + 2 * (crewSize(room) - 1), dirty: 0,
+    cleanCups: room.stations.some(station => station.kind === 'cups') ? rules.cups : 0, dirtyCups: 0,
     orders: [], floorItems: {}, stations: Object.fromEntries(room.stations.map(({ id }) => [id, { item: null, ingredients: [], status: 'empty', until: 0 }]))
   }
   addOrder(room, now)

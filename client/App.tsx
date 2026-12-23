@@ -195,7 +195,7 @@ function ServiceBriefing({ online, chef, room, onReady, onLeave, error }: {
   const ready = connected.filter(player => player.ready).length
   return <main className="shell inner briefing">
     <div className="briefing-nav">
-      <button className="back" onClick={onLeave}>← {t("Back to main page")}</button>
+      <button className="back home-link" onClick={onLeave}>← {t("Back to main page")}</button>
       <Status online={online} />
     </div>
     <div className="service-menu">
@@ -566,7 +566,7 @@ export default function App() {
       <section className="player-page-panel" aria-labelledby="player-page-title">
         {!profile && <div className="night-market-title">Rojak-rojak</div>}
         <div className="player-page-content">
-          {profileOpen && profile?.outfitConfigured && <button className="back profile-back" onClick={() => setProfileOpen(false)}>{t('Back to main page')}</button>}
+          {profileOpen && profile?.outfitConfigured && <button className="back home-link profile-back" onClick={() => setProfileOpen(false)}>← {t('Back to main page')}</button>}
           {profile && <h1 id="player-page-title">{t(onboarding ? 'Design your chef' : 'My kampung home')}</h1>}
           {checkingAccount ? <p role="status">{t('Connecting…')}</p> : profile ? (
             <Wardrobe key={profile.id} profile={profile} onSave={updateProfile} onSignOut={signOut} onboarding={onboarding} />
@@ -621,7 +621,7 @@ export default function App() {
     </main>}
 
     {!room && page === 'join' && <main className="shell inner">
-      <button className="back" disabled={pending} onClick={leave}>{t("Back to main page")}</button>
+      <button className="back home-link" disabled={pending} onClick={leave}>← {t("Back to main page")}</button>
       <div className="join-panel panel">
         <Status online={online} />
         <span className="step-icon">🧑‍🍳</span>
@@ -677,7 +677,7 @@ export default function App() {
           {error && <p className="error" role="alert">{t(error)}</p>}
         </section>
       </div>
-      <button className="back leave" onClick={leave}>{t("Back to main page")}</button>
+      <button className="back home-link leave" onClick={leave}>← {t("Back to main page")}</button>
     </main>}
 
     {rotate && <section className="rotate-phone" role="status">
@@ -737,7 +737,7 @@ export default function App() {
           {room.game.stations.cups && <span>☕ {room.game.cleanCups} <small>↩ {room.game.dirtyCups}</small><span className="sr-only">{t('Clean cups')} / {t('Cup returns')}</span></span>}
         </div>
         <button type="button" aria-pressed={showTouchControls} onClick={() => setShowTouchControls(enabled => !enabled)}>{t('On-screen controls')}</button>
-        <button aria-haspopup="dialog" onClick={() => {
+        <button className="home-link" aria-haspopup="dialog" onClick={() => {
           touchMovement.current = { x: 0, y: 0 }
           socket.emit('move', { x: 0, y: 0 })
           setLeaving(true)
