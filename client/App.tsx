@@ -1,4 +1,5 @@
 import { LayoutEditor } from './LayoutEditor'
+import Village from './Village'
 import { ControlTools, useControlLayout } from './ControlLayout'
 import { customers } from './model'
 import { usePhoneLandscape } from './phoneLandscape'
@@ -611,15 +612,8 @@ export default function App() {
     {onLanding && <main className="landing">
       <section className="landing-hero" aria-labelledby="landing-title">
         <h1 id="landing-title" className="sr-only">Malaysian Food Town</h1>
-        <div className="landing-scene">
-          <div className="village-art" aria-hidden="true" />
-          {period !== 'night' && <div className="village-sun" aria-hidden="true" />}
-          {Object.entries(SHOPS).map(([id, shop]) => <button key={id} type="button" className={'town-building town-building-' + id}
-            aria-label={t(shop.name)} disabled={pending}
-            onClick={() => { setError(''); setShopMenu(id) }}><span>{id==='chickenRice' ? 'Nasi Ayam' : shop.name}</span></button>)}
-          <button type="button" className="town-building town-building-profile" aria-label={t('Your profile')} onClick={openProfile} />
-        </div>
-        <p className="village-hint">{t('Explore the village to discover shops!')}</p>
+        <Village outfit={profile.outfit} night={period === 'night'} paused={Boolean(settings || shopMenu || pending)}
+          openProfile={openProfile} enter={id => { setError(''); setShopMenu(id) }} />
       </section>
     </main>}
 
