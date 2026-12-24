@@ -105,7 +105,8 @@ Chef nickname|Nama panggilan cef|厨师昵称|சமையலர் புனை
 Language|Bahasa|语言|மொழி
 Profile & outfit|Profil dan pakaian|个人资料与服装|சுயவிவரமும் உடையும்
 Your profile|Profil anda|你的个人资料|உங்கள் சுயவிவரம்
-Tap to walk · Cross the bridge to explore|Ketik untuk berjalan · Seberangi jambatan untuk meneroka|点击行走 · 过桥探索另一面|நடக்கத் தட்டவும் · பாலத்தைக் கடந்து ஆராயவும்
+Turn globe|Putar dunia|转动地球|பூமியைச் சுழற்று
+Walk on the paths · Reach an edge to turn the globe|Ikut laluan · Sampai ke tepi untuk memutar dunia|沿路行走 · 走到边缘转动地球|பாதையில் நடக்கவும் · பூமியைச் சுழற்ற விளிம்பை அடையவும்
 Design your chef|Reka cef anda|设计你的厨师|உங்கள் சமையலரை வடிவமைக்கவும்
 Save and continue|Simpan dan teruskan|保存并继续|சேமித்துத் தொடரவும்
 Traditional clothing|Pakaian tradisional|传统服装|பாரம்பரிய உடை

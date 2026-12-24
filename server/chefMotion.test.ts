@@ -4,6 +4,28 @@ import assert from 'node:assert/strict'
 import { LocalMotion, RemoteMotion } from '../client/chefMotion.ts'
 import { stepChef } from '../shared/movement.mjs'
 import { WIDTH } from '../shared/kitchen.mjs'
+import { advance, feet, market, pickRoad, village } from '../client/villageRoads.ts'
+
+test('village walking stays on roads and passes through the junction between branches', () => {
+  for (const roads of [village,market]) {
+    assert.equal(pickRoad(roads,55,78),undefined)
+    assert.equal(pickRoad(roads,20,90),undefined)
+    assert.equal(pickRoad(roads,38,74)?.gate,'bridge')
+    for (const gate of ['left','right','top'] as const) {
+      let point = {gate,distance:roads[gate].length} as import('../client/villageRoads.ts').Location
+      const end = {gate:'bridge' as const,distance:roads.bridge.length}
+      let crossed = false
+      for (let i=0; i<160 && point !== end; i++) {
+        point = advance(point,end,1)
+        const [x,y] = feet(roads,point)
+        assert.ok(pickRoad(roads,x,y))
+        if (x === 50 && y === 59) crossed = true
+      }
+      assert.ok(crossed)
+      assert.equal(point,end)
+    }
+  }
+})
 
 test('local movement starts and stops before delayed host updates arrive', () => {
   const motion = new LocalMotion()

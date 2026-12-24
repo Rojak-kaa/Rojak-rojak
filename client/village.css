@@ -3,7 +3,21 @@
   background:linear-gradient(#292d54,#403f6c 24%,#d79787 60%,#203a36 91%);
 }
 .landing-scene { position:absolute; inset:0; }
-.village-world { position:absolute; inset:0; transform-origin:50% 82%; }
+.village-sky {
+  position:absolute; inset:0; background:url('./assets/village.png') center / 100% 100%;
+  mask-image:linear-gradient(black 7%,transparent 12%),linear-gradient(90deg,black 22%,transparent 30%,transparent 68%,black 75%);
+  clip-path:polygon(0 0,100% 0,100% 32%,72% 32%,72% 10%,27% 10%,27% 30%,0 30%);
+}
+.village-world { position:absolute; inset:0; transform-origin:50% 84%; }
+.village-edge {
+  position:absolute; top:60%; transform:translateY(-50%);
+  width:clamp(40px,4vw,62px); aspect-ratio:1; border-radius:50%;
+  background:#49283abc; border:2px solid #ffe299; box-shadow:0 3px 7px #29182d66;
+  color:#fff5d6; font:bold clamp(32px,3.5vw,52px)/.85 sans-serif; padding-bottom:.12em;
+}
+.village-edge:is(:hover,:focus-visible) { background:#813e25; }
+.edge-left { left:9%; }
+.edge-right { right:9%; }
 .village-market .village-art { background-image:url('./assets/village-market.png'); }
 .village-chef {
   position:absolute; left:50%; top:60%; height:19.6%; aspect-ratio:303/480;
@@ -98,6 +112,10 @@
   .village-hint { bottom:2.7%; }
 }
 @media (orientation:portrait) {
+  .village-sky { display:none; }
+  .village-edge { top:70%; }
+  .edge-left { left:17%; }
+  .edge-right { right:17%; }
   .landing-hero::before {
     content:""; position:absolute; inset:0 0 60%;
     background:radial-gradient(circle at 16px 14px,#fff9 1px,transparent 1.6px) 0 0 / 113px 129px,
