@@ -1,3 +1,5 @@
+import atlas from './assets/kitchen-atlas.png'
+import { paintInterior } from './kitchenInterior'
 import { names } from './stationNames'
 import { customers } from './model'
 import { useEffect, useRef } from 'react'
@@ -7,7 +9,7 @@ import { paintLighting, type Period } from './kitchenLighting'
 import { dishArt } from './dishArt'
 import { FINISH, INGREDIENTS, isSpill, nearestStation, SPAWNS, stationsFor, WIDTH } from '../shared/kitchen.mjs'
 import { LocalMotion, RemoteMotion } from './chefMotion'
-import { drawChef, drawnIngredients, drawItem, drawStation, floor, TILE, WORLD_HEIGHT, WORLD_WIDTH } from './art'
+import { drawChef, drawnIngredients, drawItem, drawStation, TILE, WORLD_HEIGHT, WORLD_WIDTH } from './art'
 import { t } from './i18n'
 import { choppedIcons, ingredientIcon } from './ingredientIcons'
 import breadIcon from './assets/bread-icon.png'
@@ -77,7 +79,10 @@ class KitchenScene extends Phaser.Scene {
     this.chefPortraits.delete(id)
   }
 
+  private illustrated = new Set<string>()
+
   preload() {
+    this.load.image('interior-art', atlas)
     for (const [id, src] of Object.entries(dishArt)) this.load.image('dish-' + id, src)
     this.load.image('bread-source', breadIcon)
     for (const [id, src] of Object.entries(choppedIcons)) this.load.image('chopped-' + id, src)
@@ -148,7 +153,12 @@ class KitchenScene extends Phaser.Scene {
     const layout = stationsFor(room?.difficulty ?? 'Hard', room?.training, room?.shop, room?.plan)
     this.layout = layout
     for (const station of layout) this.blocked.add(station.y * WIDTH + station.x)
-    floor(this.add.graphics(), layout.find(station => station.kind === 'guests')!, room?.shop)
+    const interior = this.textures.createCanvas('interior', WORLD_WIDTH*2, WORLD_HEIGHT*2)!
+    const ctx = interior.getContext()
+    ctx.scale(2,2)
+    this.illustrated = paintInterior(ctx, this.textures.get('interior-art').getSourceImage() as HTMLImageElement, layout, room?.shop)
+    interior.refresh()
+    this.add.image(0,0,'interior').setOrigin(0).setScale(.5)
     this.lighting = this.textures.createCanvas('kitchen-light', WORLD_WIDTH, WORLD_HEIGHT)!
     this.updateLighting()
     this.add.image(0, 0, 'kitchen-light').setOrigin(0)
@@ -163,7 +173,7 @@ class KitchenScene extends Phaser.Scene {
       }).setOrigin(0.5)
       if (caption) {
         const tag = this.add.text((station.x + (station.kind === 'serve' ? 1 : 0.5)) * TILE, station.y * TILE + 48, t(caption), {
-        fontFamily: 'system-ui', fontSize: '8px', fontStyle: 'bold', color: '#5d3840',
+        fontFamily: 'system-ui', fontSize: '8px', fontStyle: 'bold', color: '#4d2818',
         backgroundColor: '#fff2d8', padding: { x: 3, y: 1 }
       }).setOrigin(0.5)
         if (tag.width > TILE - 2) tag.setScale((TILE - 2) / tag.width)
@@ -225,7 +235,7 @@ class KitchenScene extends Phaser.Scene {
       if (station.id === 'serveRight') continue
       const simmer = this.preview && station.id === 'potB' ? { item: null, ingredients: [], status: 'cooking', recipe: 'nasiLemak', until: 0 } : undefined
       const state: import('./model').StationState | undefined = room?.game?.stations[station.id] ?? simmer
-      drawStation(this.layer, station, state, time, station.id === active || (station.kind === 'serve' && active === 'serveRight'))
+      drawStation(this.layer, station, state, time, station.id === active || (station.kind === 'serve' && active === 'serveRight'), this.illustrated.has(station.id))
       const width = station.kind === 'serve' ? TILE * 2 : TILE
       const cx = station.x * TILE + width / 2
       const cy = station.y * TILE + 26
@@ -235,7 +245,6 @@ class KitchenScene extends Phaser.Scene {
         this.layer.fillStyle(0x075344).fillTriangle(cx - 11, tip - 12, cx + 11, tip - 12, cx, tip + 2)
         this.layer.fillStyle(0xffdf56).fillTriangle(cx - 7, tip - 10, cx + 7, tip - 10, cx, tip - 1)
       }
-      if (station.id === 'bread') this.sprite(cx, cy, 34)
       if (state?.item) this.food(cx, cy, state.item, 26)
       if (state?.recipe && state.status === 'cooked') this.sprite(cx, cy, 38, 'dish-' + state.recipe)
       if (state && ['loaded','firstSide','finish','cooking'].includes(state.status)) {

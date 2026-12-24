@@ -24,7 +24,7 @@ export function paintLighting(ctx: CanvasRenderingContext2D, period: Period, sho
     ctx.fillStyle = fill
     ctx.fill()
   }
-  box(0, 0, w, h, 22, night ? '#10194178' : day ? '#94532815' : '#84394838')
+  box(0, 0, w, h, 22, night ? '#10194148' : day ? '#94532815' : '#84394838')
   ctx.save()
   ctx.beginPath()
   ctx.rect(TILE, TILE, w-2*TILE, h-2*TILE)
@@ -36,8 +36,8 @@ export function paintLighting(ctx: CanvasRenderingContext2D, period: Period, sho
       ctx.transform(1, 0, day ? .46 : -.62, 1, 0, 0)
       const length = day ? 258 : 349
       const beam = ctx.createLinearGradient(0, 0, 0, length)
-      beam.addColorStop(0, day ? '#fffdeacc' : '#ffb64eaa')
-      beam.addColorStop(.6, day ? '#fff7b577' : '#ffce6966')
+      beam.addColorStop(0, day ? '#fffdea72' : '#ffb64e53')
+      beam.addColorStop(.6, day ? '#fff7b538' : '#ffce692e')
       beam.addColorStop(1, '#fff7bf00')
       ctx.fillStyle = beam
       // Leave a gap between panes for the shadow of the window frame.
@@ -58,13 +58,16 @@ export function paintLighting(ctx: CanvasRenderingContext2D, period: Period, sho
   }
   if (!day) {
     for (const x of lamps) {
-      glow(x, 175, 209, night ? '#ffdd84ed' : '#ffcb6577')
+      glow(x, 175, 209, night ? '#ffdd8470' : '#ffcb6577')
       glow(x, h-98, 144, night ? '#ffcf70b0' : '#ffd18455')
     }
   }
   ctx.restore()
 
   for (const x of windows) {
+    ctx.save()
+    ctx.translate(x*.45,15)
+    ctx.scale(.55,.72)
     box(x-49, 2, 98, 51, 7, '#472b29')
     box(x-46, 4, 92, 47, 5, '#db9958')
     const sky = ctx.createLinearGradient(0, 7, 0, 46)
@@ -89,18 +92,9 @@ export function paintLighting(ctx: CanvasRenderingContext2D, period: Period, sho
     box(x-2, 6, 4, 41, 0, '#623628')
     box(x-43, 28, 86, 3, 0, '#623628')
     box(x-51, 48, 102, 6, 3, '#f5bb78')
+    ctx.restore()
   }
   for (const x of lamps) {
-    box(x-2, 0, 4, 26, 2, '#482b2a')
-    if (!day) glow(x, 40, 49, '#ffcf51')
-    box(x-9, 31, 18, 17, 9, day ? '#d2b99c' : '#fff9cf')
-    box(x-14, 20, 28, 17, 8, '#522c23')
-    box(x-11, 22, 22, 14, 7, '#ce7537')
-    box(x-18, 33, 36, 6, 3, day ? '#783e2e' : '#ffdb78')
-    if (!day) {
-      glow(x, 45, 30, '#fff6abbb')
-      glow(x, h-28, 42, '#ffb43d')
-      box(x-11, h-33, 22, 10, 5, '#fff6bf')
-    }
+    if (!day) glow(x, h-28, 42, '#ffb43daa')
   }
 }

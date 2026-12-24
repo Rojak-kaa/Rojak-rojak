@@ -33,7 +33,8 @@ export default function Village({outfit, night, paused, openProfile, enter}: Pro
   const position = useRef<Location>(center)
   const roads = useRef(village)
   const goal = useRef<Goal | undefined>(undefined)
-  const turning = useRef(false)
+  const roll = useRef<{gate: Gate; progress: number; automatic: boolean} | null>(null)
+  const drag = useRef((delta: number) => {})
   const startWalk = useRef(() => {})
   const shops = market ? {top:'hawker', left:'mamak', right:'kopitiam'}
     : {top:'chickenRice', left:'kopitiam', right:'mamak'}
@@ -41,9 +42,9 @@ export default function Village({outfit, night, paused, openProfile, enter}: Pro
   destinations.current = {shops, enter}
 
 
-  function visit(gate: Gate, cross = false) {
-    if (turning.current || paused) return
-    goal.current = {gate, distance:roads.current[gate].length, action:cross || gate === 'bridge' ? 'turn' : 'enter'}
+  function visit(gate: Gate) {
+    if (roll.current || paused) return
+    goal.current = {gate, distance:roads.current[gate].length, action:gate === 'bridge' ? 'turn' : 'enter'}
   }
 
   useEffect(() => {
@@ -65,62 +66,104 @@ export default function Village({outfit, night, paused, openProfile, enter}: Pro
       wheel.current!.style.transform = 'rotate('+angle+'deg)'
     }
     let doorTime = 0
-    function turn(gate: Gate) {
-      keys.clear()
-      turning.current = true
-      const delta = gate === 'right' ? -90 : 90
+    const world = actor.parentElement!
+    function paintTurn(walking: boolean) {
+      const motion = roll.current!
+      const {gate,progress:t} = motion
       const next = roads.current === village ? farSide : village
       const entry = gate === 'left' ? 'right' : gate === 'right' ? 'left' : 'bridge'
-      const landing: Location = {gate:entry,distance:next[entry].length}
       const [x,y] = feet(roads.current,position.current)
-      const [endX,endY] = feet(next,landing)
-      const begin = performance.now()
-      const world = actor.parentElement!
-      world.classList.add('rolling')
-      function roll(now: number) {
-        const progress = reduced ? 1 : Math.min(1,Math.max(0,(now-begin)/1450))
-        const t = progress*progress*(3-2*progress)
-        setAngle(rotation.current + delta*t)
-        // Follow the arc of the road around the axle. Keep the chef upright.
-        const radius = Math.hypot((x-50)*16/9,100-y)
-        const endRadius = Math.hypot((endX-50)*16/9,100-endY)
-        const startAngle = Math.atan2((x-50)*16/9,100-y)
-        const endAngle = Math.atan2((endX-50)*16/9,100-endY)
-        const angle = startAngle+(endAngle-startAngle)*t
-        const r = radius+(endRadius-radius)*t
-        phase += Math.min(50,now-last)*.014
-        last = now
-        if (gate === 'bridge') {
-          draw(true,[x,y+35*Math.sin(Math.PI*t)])
-        } else draw(true,[50+Math.sin(angle)*r*9/16,100-Math.cos(angle)*r])
-        if (progress < 1) {
-          frame = requestAnimationFrame(roll)
-          return
-        }
-        rotation.current = (rotation.current+delta)%360
-        roads.current = next
-        setMarket(next === farSide)
-        position.current = landing
-        goal.current = gate === 'bridge' ? {gate:'top',distance:next.top.length,action:'enter'} : center
-        turning.current = false
-        world.classList.remove('rolling')
-        frame = requestAnimationFrame(tick)
-      }
-      frame = requestAnimationFrame(roll)
+      const [endX,endY] = feet(next,{gate:entry,distance:next[entry].length})
+      setAngle(rotation.current + (gate === 'right' ? -90 : 90)*t)
+      const radius = Math.hypot((x-50)*16/9,100-y)
+      const endRadius = Math.hypot((endX-50)*16/9,100-endY)
+      const startAngle = Math.atan2((x-50)*16/9,100-y)
+      const endAngle = Math.atan2((endX-50)*16/9,100-endY)
+      const angle = startAngle+(endAngle-startAngle)*t
+      const r = radius+(endRadius-radius)*t
+      if (gate === 'bridge') draw(walking,[x,y-4*Math.sin(Math.PI*t)])
+      else draw(walking,[50+Math.sin(angle)*r*9/16,100-Math.cos(angle)*r])
     }
+    function beginTurn(gate: Gate, automatic = false) {
+      roll.current = {gate,progress:0,automatic}
+      world.classList.add('rolling')
+      goal.current = undefined
+    }
+    function rotateBy(amount: number) {
+      const motion = roll.current!
+      const {gate,automatic} = motion
+      motion.progress = Math.max(0,Math.min(1,motion.progress+amount))
+      paintTurn(true)
+      if (motion.progress > 0 && motion.progress < 1) return
+      if (motion.progress === 1) {
+        rotation.current = (rotation.current+(gate === 'right' ? -90 : 90))%360
+        roads.current = roads.current === village ? farSide : village
+        setMarket(roads.current === farSide)
+        const entry = gate === 'left' ? 'right' : gate === 'right' ? 'left' : 'bridge'
+        position.current = {gate:entry,distance:roads.current[entry].length}
+        if (automatic && gate === 'bridge') goal.current = {gate:'top',distance:roads.current.top.length,action:'enter'}
+        if (gate === 'bridge') keys.clear()
+      }
+      roll.current = null
+      world.classList.remove('rolling')
+      doorTime = 0
+      draw(false)
+    }
+    // Drag distance pays for the road to the rim first, then turns the wheel.
+    drag.current = delta => {
+      if (paused || !delta) return
+      keys.clear()
+      goal.current = undefined
+      const gate = delta < 0 ? 'right' : 'left'
+      phase += Math.abs(delta)*.38
+      if (!roll.current) {
+        const target = {gate,distance:roads.current[gate].length} as Location
+        const from = position.current
+        const remaining = target.distance + (from.gate === gate ? -from.distance : from.distance)
+        const extra = Math.abs(delta)-remaining
+        position.current = extra >= 0 ? target : from.gate !== gate && Math.abs(delta) > from.distance
+          ? {gate,distance:Math.abs(delta)-from.distance}
+          : advance(from,target,Math.abs(delta))
+        draw(true)
+        if (extra > 0) {
+          beginTurn(gate)
+          rotateBy(extra/85)
+        }
+      } else {
+        roll.current.automatic = false
+        rotateBy(delta*(roll.current.gate === 'right' ? -1 : 1)/85)
+      }
+      if (!roll.current) draw(false)
+      else paintTurn(false)
+    }
+    let ramp = 0
     function tick(now: number) {
       frame = 0
-      const step = Math.min(50, now-last) * .031
+      const elapsed = Math.min(50,now-last)
+      const step = elapsed * .031
       last = now
       const key = Array.from(keys).pop()
       const gate = key && directions[key]
+      if (roll.current) {
+        const motion = roll.current
+        if (!gate && !motion.automatic) {
+          ramp = 0
+          return paintTurn(false)
+        }
+        const forward = !gate || gate === motion.gate || (gate === 'bridge' && motion.gate !== 'bridge')
+        ramp = Math.min(1,ramp+elapsed/320)
+        phase += elapsed*.013
+        rotateBy(reduced && motion.automatic ? 1 : (forward ? 1 : -1)*elapsed*ramp/2450)
+        if (keys.size || goal.current || roll.current?.automatic) frame = requestAnimationFrame(tick)
+        return
+      }
       const target: Goal | undefined = gate
         ? {gate,distance:roads.current[gate].length,action:gate === 'bridge' ? 'turn' : 'enter'}
         : goal.current
       if (!target) {
         draw(false)
         const here = position.current
-        if (here.gate !== 'bridge' && here.distance >= roads.current[here.gate].length-2) {
+        if (!suppressTap.current && here.gate !== 'bridge' && here.distance >= roads.current[here.gate].length-2) {
           destinations.current.enter(destinations.current.shops[here.gate])
         }
         return
@@ -138,18 +181,21 @@ export default function Village({outfit, night, paused, openProfile, enter}: Pro
         return
       }
       goal.current = undefined
-      if (target.action === 'turn') return turn(target.gate)
+      if (target.action === 'turn') {
+        beginTurn(target.gate,!key)
+        return start()
+      }
       if (key && (gate === 'left' || gate === 'right')) {
         // Stop at the door to order, or keep walking past it to roll the globe.
         doorTime ||= now
-        if (now-doorTime < 400) frame = requestAnimationFrame(tick)
-        else turn(gate)
+        if (now-doorTime >= 180) beginTurn(gate)
+        frame = requestAnimationFrame(tick)
       } else if (target.gate !== 'bridge' && target.distance >= roads.current[target.gate].length-2) {
         destinations.current.enter(destinations.current.shops[target.gate])
       }
     }
     function start() {
-      if (!frame && !paused && !turning.current) {
+      if (!frame && !paused) {
         last = performance.now()
         frame = requestAnimationFrame(tick)
       }
@@ -158,15 +204,18 @@ export default function Village({outfit, night, paused, openProfile, enter}: Pro
       const key = event.key.toLowerCase()
       if (paused || event.ctrlKey || event.metaKey || event.altKey || !Object.hasOwn(directions,key)) return
       event.preventDefault()
-      if (turning.current || event.repeat) return
+      if (event.repeat) return
+      suppressTap.current = false
+      if (roll.current) roll.current.automatic = false
+      ramp = 0
       doorTime = 0
       goal.current = undefined
       keys.add(key)
       start()
     }
     function keyUp(event: KeyboardEvent) { keys.delete(event.key.toLowerCase()) }
-    function blur() { keys.clear() }
-    image.onload = () => { portrait = tintEcoPortrait(image, outfit); draw(false) }
+    function blur() { keys.clear(); if (roll.current) roll.current.automatic=false }
+    image.onload = () => { portrait = tintEcoPortrait(image, outfit); if (roll.current) paintTurn(false); else draw(false) }
     image.src = ecoPortrait
     startWalk.current = start
     window.addEventListener('keydown',keyDown)
@@ -175,9 +224,7 @@ export default function Village({outfit, night, paused, openProfile, enter}: Pro
     return () => {
       image.onload = null
       cancelAnimationFrame(frame)
-      actor.parentElement?.classList.remove('rolling')
-      if (wheel.current) setAngle(rotation.current)
-      turning.current = false
+      if (roll.current) roll.current.automatic = false
       goal.current = undefined
       window.removeEventListener('keydown',keyDown)
       window.removeEventListener('keyup',keyUp)
@@ -191,15 +238,17 @@ export default function Village({outfit, night, paused, openProfile, enter}: Pro
       <div onPointerDown={event => {
         suppressTap.current = false
         swipe.current = {x:event.clientX,y:event.clientY}
-      }} onPointerUp={event => {
+      }} onPointerMove={event => {
         const from = swipe.current
-        swipe.current = null
-        if (!from || paused || turning.current) return
+        if (!from || paused || !event.buttons) return
         const dx = event.clientX-from.x
-        if (Math.abs(dx) < 42 || Math.abs(dx) < Math.abs(event.clientY-from.y)*1.4) return
+        if (!suppressTap.current && Math.abs(dx)<7) return
+        event.currentTarget.setPointerCapture(event.pointerId)
         suppressTap.current = true
-        visit(dx < 0 ? 'right' : 'left',true)
-        startWalk.current()
+        swipe.current = {x:event.clientX,y:event.clientY}
+        drag.current(dx*180/event.currentTarget.clientWidth)
+      }} onPointerCancel={() => { swipe.current=null }} onPointerUp={() => {
+        swipe.current = null
       }} onClickCapture={event => {
         if (suppressTap.current && event.detail) event.stopPropagation()
       }} className={'village-world' + (market ? ' village-market' : '')} onClick={() => startWalk.current()}>
@@ -208,7 +257,11 @@ export default function Village({outfit, night, paused, openProfile, enter}: Pro
           const rect = event.currentTarget.getBoundingClientRect()
           const x = (event.clientX - rect.left)*100/rect.width
           const y = (event.clientY - rect.top)*100/rect.height
-          if (turning.current || paused) return
+          if (paused) return
+          if (roll.current) {
+            roll.current.automatic = true
+            return
+          }
           const target = pickRoad(roads.current,x,y)
           if (target?.gate === 'bridge' && y >= 87) return visit('bridge')
           if (target) goal.current = target

@@ -1,0 +1,113 @@
+/* The order line sits over the shopfront, clear of the walkable floor. */
+.site .match {
+  --sign:clamp(181px,21vw,300px);
+  --tools:clamp(38px,7dvh,64px);
+  --rail:clamp(124px,19dvh,166px);
+  --wood:color-mix(in srgb,var(--stall) 68%,#49261d);
+  background:linear-gradient(110deg,var(--wood),var(--stall),var(--wood));
+  position:relative; display:block; isolation:isolate; overflow:hidden;
+  padding:0 max(5px,env(safe-area-inset-right)) 0 max(5px,env(safe-area-inset-left));
+}
+.match .play-kitchen { height:100%; grid-template-rows:var(--rail) minmax(0,1fr) auto; gap:0; }
+.match .match-board { width:100%; height:100%; align-self:stretch; margin:0; overflow:hidden; }
+.match .match-board .canvas-wrap { display:block; container-type:size; }
+.match .match-board .canvas-wrap canvas {
+  width:min(100cqw, 222cqh) !important; height:100% !important; transform:none;
+  margin-inline:auto !important;
+}
+.match .kitchen-tools {
+  align-self:start; height:var(--tools); padding:0 6px 0 calc(var(--sign) + 14px);
+  font-size:clamp(12px,1.22vw,19px); flex-wrap:nowrap; gap:clamp(4px,.8vw,14px);
+}
+.match .stock { flex-wrap:nowrap; gap:6px; white-space:nowrap; }
+.match .stock > span { background:#fff1c820; border:1px solid #ffeaca30; }
+.match .stock small { color:#ffdda1; }
+.match .kitchen-tools button {
+  color:#552e17; background:linear-gradient(#fffbec,#f7dfba); border:2px solid #c49668;
+  border-radius:40px; padding:5px 13px; box-shadow:inset 0 0 0 1px #fff8de,0 2px #3b1e1c77;
+  line-height:1.15;
+}
+.match .kitchen-tools button:hover,.match .kitchen-tools button[aria-pressed=true] { background:var(--trim); }
+.match .game-help {
+  min-height:3.8dvh; padding:2px 12px; font-size:clamp(11px,1.22vw,17px);
+  line-height:1.2; justify-content:space-between; background:var(--wood);
+}
+.match .order-rail {
+  position:absolute; top:0; left:max(5px,env(safe-area-inset-left)); right:max(5px,env(safe-area-inset-right));
+  height:var(--rail); padding:0; display:block; border:0; border-radius:0;
+  background:none; pointer-events:none; z-index:2;
+}
+.match .order-rail::before {
+  content:""; position:absolute; inset:var(--tools) 0 0; border-block:3px ridge #bc8053;
+  background:linear-gradient(#431f173d,transparent),repeating-linear-gradient(1deg,#ffffff09 0 2px,transparent 3px 7px),var(--wood);
+  box-shadow:inset 0 7px 9px #28100c61;
+}
+.match .order-rail::after {
+  content:""; position:absolute; left:1%; right:1%; top:var(--tools); height:13%;
+  border-bottom:3px solid #cf9c63; border-radius:50%; filter:drop-shadow(0 2px 1px #431908);
+}
+.match .order-rail-heading {
+  position:absolute; inset:6px auto auto 0; width:var(--sign); display:grid;
+  grid-template-columns:1fr; gap:5px; z-index:1; padding:clamp(6px,1.2dvh,14px);
+  background:linear-gradient(145deg,#fff7dc,#f8e2bd); color:#553224;
+  border:5px double #cea574; border-radius:16px; box-shadow:0 4px 8px #30160e55;
+}
+.match .shop-service-name { color:var(--wood); font:400 clamp(19px,2vw,31px)/1.1 var(--display); }
+.match .round-clock { border-radius:9px; background:#b8763824; color:#482512; gap:2px; padding:5px 7px; font-size:clamp(12px,1vw,17px); }
+.match .round-clock strong { font-size:clamp(16px,1.65vw,25px); }
+.match .round-clock b { color:inherit; }
+.match .round-clock progress { height:3px; accent-color:var(--stall); }
+.match .clock-urgent { background:#9b3224; color:white; }
+.match .tickets {
+  pointer-events:auto; z-index:1; position:absolute; inset:var(--tools) 0 -1px calc(var(--sign) + 6px);
+  display:flex; gap:12px; padding:14px 6px 4px; overflow-x:auto; overflow-y:hidden;
+  scrollbar-width:none; scrollbar-color:#dbb07e transparent;
+}
+.match .tickets > * {
+  flex:none; position:relative; width:clamp(234px,21vw,344px);
+  background:#fff8e8; color:#45271e; border:1px solid #caa581; border-radius:8px;
+  padding:5px 10px; box-shadow:0 3px 5px #2e161762; font:800 clamp(12px,min(1vw,1.65dvh),16px)/1.13 "Nunito Variable",sans-serif;
+}
+.match .tickets > *::before,.match .tickets > *::after {
+  content:""; position:absolute; inset:-13px auto auto 10%; width:8px; height:17px;
+  border:1px solid #58351a; border-radius:1px; background:linear-gradient(#d9aa71 45%,#805128 48%,#c5955f 60%);
+  box-shadow:1px 1px 2px #47251280; transform:rotate(-5deg); pointer-events:none;
+}
+.match .tickets > *::after { left:86%; transform:rotate(6deg); }
+.match .ticket { display:grid; grid-template-columns:1fr auto; grid-template-rows:auto minmax(0,1fr) clamp(18px,2.7dvh,26px); gap:0 5px; }
+.match .receipt-header { grid-column:1/-1; font:800 .92em/1 monospace; }
+.match .ticket-clock { font-size:1.08em; padding:1px 3px; }
+.match .ticket > progress { position:absolute; inset:0 0 auto; height:3px; width:100%; margin:0; }
+.match .ticket-heading { grid-area:2/1/3/3; margin:0; font-size:1.13em; line-height:1; }
+.match .ticket-heading img { width:clamp(22px,3.6dvh,41px); height:100%; object-fit:contain; }
+.match .bonus-timer { position:absolute; top:6px; left:28%; font-size:.8em; }
+.match .ticket-priority,.match .open-recipe {
+  min-height:0; height:100%; display:grid; place-items:center; margin:0; background:var(--stall); color:white; border:none; border-radius:5px;
+  font-size:.91em; padding:3px 7px; line-height:1.1;
+}
+.match .ticket-priority { background:#f1debb; color:#633e23; }
+.match .ticket-priority[aria-pressed=true] { background:#15674f; color:white; }
+.match .ticket-urgent { background:#ffe1cf; }
+.match .waiting-guest,.match .empty-slot { display:flex; flex-direction:column; justify-content:center; }
+.match .waiting-guest strong { font-size:1.12em; padding-bottom:4px; }
+.match .waiting-guest p { font-weight:650; }
+.match .ticket .dialog { padding:30px 20px 16px; border-color:var(--stall); background:#fff4db; }
+.match .ticket .recipe-ingredients { display:flex; margin:10px 0; }
+.match .recipe-help { margin-top:12px; }
+@media (max-height:600px), (max-width:910px) {
+  .site .match { --sign:clamp(138px,20vw,178px); --tools:33px; --rail:104px; }
+  .match .kitchen-tools { padding-left:calc(var(--sign) + 6px); font-size:11px; gap:4px; }
+  .match .kitchen-tools button,.match .stock > span { font-size:11px; padding:4px 6px; }
+  .match .order-rail-heading { border-width:3px; padding:6px; gap:4px; }
+  .match .shop-service-name { font-size:16px; }
+  .match .round-clock { padding:3px; font-size:10px; }
+  .match .round-clock strong { font-size:14px; }
+  .match .tickets { padding:10px 3px 3px; gap:7px; scrollbar-width:none; }
+  .match .tickets > * { padding:3px 5px; font-size:11px; width:195px; }
+  .match .tickets > *::before,.match .tickets > *::after { height:12px; width:6px; top:-10px; }
+  .match .bonus-timer { top:4px; left:25%; }
+  .match .ticket-heading img { width:19px; }
+  .match .ticket-priority,.match .open-recipe { padding:2px 4px; }
+  .match .game-help { font-size:11px; padding:2px 6px; }
+  .match .game-help > div { display:none; }
+}

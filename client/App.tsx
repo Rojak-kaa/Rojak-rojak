@@ -442,7 +442,10 @@ export default function App() {
   const editing = !!controls.selected
   const countdown = room?.phase === 'playing' && room.game ? Math.max(0, Math.ceil((room.game.startsAt-room.now)/1000)) : 0
   const timesUp = room?.phase === 'playing' && !room.training && room.game && room.now >= room.game.endsAt
-  const blocked = !!(countdown || timesUp || editing)
+  const [recipeTicket, setRecipeTicket] = useState<number>()
+  const viewingRecipe = phase === 'playing' && !timesUp && room?.game?.orders.some(order => order.id === recipeTicket)
+  useEffect(() => { if (!viewingRecipe) setRecipeTicket(undefined) }, [viewingRecipe])
+  const blocked = !!(countdown || timesUp || editing || viewingRecipe)
   useEffect(() => {
     if (countdown) ping(soundRef.current, [480])
     if (timesUp) ping(soundRef.current, [988,784,659,523,392,330,262], .15)
@@ -730,7 +733,7 @@ export default function App() {
             <span>{t('Score')} <b>{room.game.score}</b> · 🪙 +{room.game.served * coinsPerDish}</span>
             <progress value={roundLeft} max={room.game.duration} aria-label="Round time remaining" />
           </div>}
-          <h1 id="order-rail-title">{t(room.training ? 'Training order' : 'Customer orders')}</h1>
+          <h1 className="sr-only" id="order-rail-title">{t(room.training ? 'Training order' : 'Customer orders')}</h1>
         </div>
         <div className="tickets" tabIndex={0} aria-label="Order tickets">
         {room.game.orders.length === 0 && <div className="empty-slot">{t("Waiting for the next order…")}</div>}
@@ -755,13 +758,15 @@ export default function App() {
                 setPreferredOrder(selected ? undefined : order.id)
                 if (event.detail) event.currentTarget.blur()
               }}>{selected ? '✓ ' + t('Selected') : t('Serve first')}</button>}
-            {roti?.order === order.id && <div className="roti-next" role="status">{roti.text}</div>}
+            <button type="button" className="open-recipe" onClick={() => setRecipeTicket(order.id)}>{t('View recipe')}</button>
+            {viewingRecipe && recipeTicket === order.id && <Dialog title={recipe.name} close={() => setRecipeTicket(undefined)}>
             <RecipeIngredients ingredients={recipe.ingredients} />
             {order.recipe === 'aisKacang' && <strong>{t('CRUSH')} 🧊 × 3 · {showTouchControls ? t('Work') : 'Space'}</strong>}
             {!isRoti(order.recipe) && <div className="recipe-method">{t(recipe.method)}</div>}
             {FINISH[order.recipe] && !isRoti(order.recipe) && <strong>{finishHint(order.recipe)} · {showTouchControls ? t('Work') : 'Space'}</strong>}
             {recipe.vessel === 'cup' && <div>{t('Serve in a cup')}</div>}
             <RecipeHelp id={order.recipe} recipe={recipe} touch={showTouchControls} />
+            </Dialog>}
           </article>
         })}
         </div>
@@ -792,7 +797,7 @@ export default function App() {
         </div>}
       </div>
       <div className="game-help">
-        <span role="status">{editing ? t('Drag a control to move it. Use the slider to resize it.') : !online ? t('Connection lost. Reconnecting…') : controlHint(t(notice || guidance(room, chef)), showTouchControls)}</span>
+        <span role="status">{editing ? t('Drag a control to move it. Use the slider to resize it.') : !online ? t('Connection lost. Reconnecting…') : roti?.text || controlHint(t(notice || guidance(room, chef)), showTouchControls)}</span>
         {!showTouchControls && <div><kbd>WASD</kbd> {t('Move')}　<kbd>E</kbd> {t('Use')}　<kbd>Space</kbd> {t('Work')}</div>}
       </div>
       </section>

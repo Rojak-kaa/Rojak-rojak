@@ -1,4 +1,3 @@
-import { useState } from 'react'
 import { FINISH, INGREDIENTS, RECIPES } from '../shared/kitchen.mjs'
 import type { Recipe } from '../shared/kitchen.mjs'
 import type { Player, Room } from './model'
@@ -47,17 +46,12 @@ export function rotiGuide(room: Room, chef: Player | undefined, touch: boolean, 
 const stations: Record<string, string> = { grill: 'GRILL', pot: 'STOVE', mix: 'MIX', shave: 'ICE STATION' }
 
 export function RecipeHelp({ id, recipe, touch }: { id: string; recipe: Recipe; touch: boolean }) {
-  const [open, setOpen] = useState(false)
   const use = touch ? t('Use') : 'E'
   const work = touch ? t('Work') : 'Space'
   const station = t(stations[recipe.station])
   const coffee = id === 'blackCoffee' || id === 'whiteCoffee'
   return <div className="recipe-help">
-    <button type="button" aria-expanded={open} onClick={event => {
-      setOpen(!open)
-      if (event.detail) event.currentTarget.blur()
-    }}>{t(open ? 'Hide recipe' : 'View recipe')} {open ? '▴' : '▾'}</button>
-    {open && <ol>
+    <ol>
       {recipe.ingredients.map(name => {
         const prep = name === 'crushedIce' ? 'CRUSH' : name === 'roastedChicken' ? 'OVEN' :
           name === 'bilis' ? 'FRYER' : INGREDIENTS[name].chop ? 'CHOP' : ''
@@ -71,6 +65,6 @@ export function RecipeHelp({ id, recipe, touch }: { id: string; recipe: Recipe; 
       {FINISH[id] && <li>{t('When prompted')} · {t(FINISH[id]!)} <kbd>{work}{id === 'tehTarik' && ' ×3'}</kbd></li>}
       <li>{t('Wait until ready')}. {!coffee && <>{t(recipe.vessel === 'cup' ? 'CUPS' : 'PLATES')} <kbd>{use}</kbd> → </>}
         {station} <kbd>{use}</kbd> → {t('SERVE')} <kbd>{use}</kbd></li>
-    </ol>}
+    </ol>
   </div>
 }
