@@ -584,7 +584,7 @@ export default function App() {
     {phase !== 'playing' && <header className={onLanding ? 'village-header' : 'topbar'}>
       <div className="shell nav">
         <button className="brand" onClick={() => { if (!room) { setPage('home'); window.scrollTo(0, 0) } }} aria-label="Rojak-rojak home">
-          <span className="brand-icon">♨</span><span>Rojak-rojak</span>
+          {!onLanding && <img className="brand-icon" src="/icons/rojak-192.png" alt="" />}<span>Rojak-rojak</span>
         </button>
         <div className="nav-actions">
           {onLanding ? <button className="chef-card" onClick={openProfile} title={t('Your profile')}>

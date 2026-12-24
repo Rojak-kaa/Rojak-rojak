@@ -1,0 +1,12 @@
+{
+  "name": "Rojak-rojak",
+  "short_name": "Rojak-rojak",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#fff8ee",
+  "theme_color": "#fff8ee",
+  "icons": [
+    { "src": "/icons/rojak-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icons/rojak-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}
