@@ -96,6 +96,7 @@ Vent the steam halfway through the chicken rice. Roast whole chicken in the oven
 Flip the roti on the grill. Pull the tea three times at Mix to make it frothy!|Terbalikkan roti di gril. Tarik teh tiga kali di tempat bancuh!|在烤架上把饼翻面，在搅拌台拉茶三次！|ரொட்டியைத் திருப்பவும். தேநீரை மூன்று முறை ஆற்றவும்!
 For Ais Kacang, load ice at Crush, work three times, then take the crushed ice to the ice station.|Untuk ais kacang, masukkan ais ke mesin Hancur, tekan Kerja tiga kali dan bawa ais hancur ke stesen ais.|制作红豆冰时，把冰放入碎冰机，操作三次，再把碎冰拿到刨冰台。|ஐஸ் கச்சாங்கிற்கு பனியை இயந்திரத்தில் மூன்று முறை நொறுக்கி பனி நிலையத்துக்குக் கொண்டு செல்லவும்.
 Play Solo|Main Solo|单人游戏|தனியாக விளையாடு
+Choose how to play|Pilih cara bermain|选择游戏模式|விளையாட்டு முறையைத் தேர்ந்தெடுக்கவும்
 Play Team|Main Berpasukan|组队游戏|குழுவாக விளையாடு
 Sign in|Log masuk|登录|உள்நுழை
 Create account|Cipta akaun|创建账号|கணக்கை உருவாக்கு

@@ -23,19 +23,75 @@
 .briefing { max-width:1100px; padding-block:22px; }
 .briefing-nav { margin-bottom:18px; }
 .briefing .home-link { font-size:1.1rem; }
-.briefing .service-menu {
+.briefing .service-menu, .dialog:has(> .mode-intro) {
   background:linear-gradient(105deg,#f5e2be,#ffefce 68%,#f7e7c9);
   border:6px double #c9a77c; box-shadow:0 0 0 2px #ffe4b9,0 12px 35px #28182d66;
 }
-.briefing .service-intro {
+.briefing .service-intro, .mode-intro {
   background:linear-gradient(125deg,color-mix(in srgb,var(--stall),white 10%),var(--stall));
   border-right:5px double #dbb580;
 }
-.site[data-shop=chickenRice] .briefing { --stall:#a5442a; --trim:#f3be70; }
-.site[data-shop=mamak] .briefing { --stall:#17553f; --trim:#f1c379; }
-.site[data-shop=kopitiam] .briefing { --stall:#563321; --trim:#bbd9c5; }
+.site[data-shop=chickenRice] :is(.briefing,.dialog:has(> .mode-intro)) { --stall:#a5442a; --trim:#f3be70; }
+.site[data-shop=mamak] :is(.briefing,.dialog:has(> .mode-intro)) { --stall:#17553f; --trim:#f1c379; }
+.site[data-shop=kopitiam] :is(.briefing,.dialog:has(> .mode-intro)) { --stall:#563321; --trim:#bbd9c5; }
 .storefront { display:block; width:100%; aspect-ratio:1.48; overflow:hidden; }
-.dialog .storefront { margin:14px 0; border-radius:15px; max-height:26vh; }
+.dialog:has(> .mode-intro) {
+  width:min(830px,95vw); max-height:96dvh; padding:0; color:#52311e;
+}
+.dialog[open]:has(> .mode-intro) {
+  display:grid; grid-template-columns:43% 1fr; grid-template-rows:auto 1fr;
+  --pad:clamp(12px,2.3vw,27px);
+}
+.dialog:has(> .mode-intro)::before { display:none; }
+.dialog:has(> .mode-intro)::backdrop { background:#1c163b99; backdrop-filter:blur(5px); }
+.dialog:has(> .mode-intro) > :first-child { padding:var(--pad) var(--pad) 0; }
+.dialog:has(> .mode-intro) > :first-child h2 { font-size:clamp(1.4rem,3vw,2rem); letter-spacing:0; }
+.dialog:has(> .mode-intro) > :first-child button {
+  border-radius:50%; background:#fff4d9; color:#71401e; border:2px solid #b38b59;
+  box-shadow:0 2px #c8a36c; flex-shrink:0;
+}
+.mode-intro { grid-area:1/1/3/2; color:#ffedcc; display:flex; flex-direction:column; }
+.mode-intro > div { padding:var(--pad); margin-block:auto; }
+.mode-intro .eyebrow { color:var(--trim); }
+.mode-intro h3 { font:400 clamp(1.6rem,3.1vw,2.3rem)/1.05 var(--display); margin:6px 0 10px; }
+.mode-intro small { font-weight:700; font-size:.9em; }
+.mode-intro .storefront { border-bottom:4px double #edbe85; }
+.mode-options { display:grid; gap:10px; padding:16px var(--pad) var(--pad); }
+.mode-options .shop-actions { grid-template-columns:1fr 1fr; margin:0; gap:10px; }
+.mode-options .shop-actions button, .mode-options .practice-dish {
+  display:flex; align-items:center; justify-content:center; border:2px solid #c49a67;
+  background:#fff6e3; color:var(--stall); border-radius:13px; box-shadow:0 3px #d7b585;
+  font-weight:900; line-height:1.15; gap:8px; padding:10px;
+}
+.mode-options .shop-actions button { flex-direction:column; }
+.mode-options .shop-actions svg { width:30px; fill:currentColor; }
+.mode-options .shop-actions .primary {
+  background:var(--stall); color:#fff5db; border-color:var(--stall);
+  box-shadow:inset 0 0 0 2px var(--trim),0 3px #59311670;
+}
+.mode-options h4 { color:var(--stall); font:400 1.22rem var(--display); margin-top:6px; }
+.mode-options .practice-dish { justify-content:start; padding:4px 14px; gap:12px; }
+.mode-options .practice-dish img { width:42px; }
+.mode-options > .button { background:none; border:none; box-shadow:none; white-space:normal;
+  color:#75421f; min-height:38px; padding:6px; margin-top:4px; text-decoration:underline; text-underline-offset:4px; }
+.mode-options :is(.shop-actions button,.practice-dish):hover { filter:brightness(.95); transform:translateY(-1px); }
+@media (max-width:620px) and (orientation:portrait) {
+  .dialog[open]:has(> .mode-intro) { display:flex; flex-direction:column; }
+  .mode-intro { order:-1; border:0; flex-direction:row; }
+  .mode-intro .storefront { width:37%; aspect-ratio:auto; min-height:115px; border:none; }
+  .mode-intro h3 { font-size:1.45rem; margin:4px 0; }
+  .mode-intro small { font-size:.78rem; }
+}
+@media (max-height:485px) and (orientation:landscape) {
+  .dialog[open]:has(> .mode-intro) { --pad:10px; width:min(94vw,170dvh); grid-template-columns:40% 1fr; }
+  .mode-intro .storefront { max-height:46dvh; }
+  .mode-intro h3 { font-size:1.4rem; margin:4px 0; }
+  .mode-options { padding-top:6px; gap:5px; }
+  .mode-options .shop-actions button { flex-direction:row; font-size:.88rem; min-height:40px; padding:5px; }
+  .mode-options .shop-actions svg { width:21px; }
+  .mode-options .practice-dish img { width:29px; }
+  .mode-options .practice-dish { padding:3px 8px; font-size:.85rem; }
+}
 .briefing .service-chat { padding:22px; border-top:4px double #dcac74; }
 .briefing .service-chat h1 { color:#ffebc6; font-size:clamp(1.7rem,3vw,2.6rem); }
 .briefing .service-chat p { font-size:1rem; padding:9px 13px; }
@@ -81,4 +137,105 @@
   .briefing .menu-picks { grid-template-columns:repeat(2,1fr); }
   .briefing-nav { gap:6px; }
   .briefing .home-link { font-size:.85rem; padding:7px 10px; }
+}
+
+/* Make room for the full guide before shrinking recipe text. */
+.site:has(.briefing) { height:100dvh; min-height:0; }
+.guide-viewport { flex:1; min-height:0; display:grid; place-items:center; grid-template-rows:minmax(0,1fr); overflow:clip; }
+.briefing { padding-block:clamp(8px,1.4dvh,20px); }
+.briefing .service-intro { display:flex; flex-direction:column; }
+.briefing .service-chat { flex:1; }
+.briefing .storefront { max-height:32dvh; }
+.briefing-nav { margin-bottom:clamp(8px,1.5dvh,16px); }
+.briefing-controls { padding-top:12px; }
+.briefing .menu-detail { min-height:0; }
+.briefing .menu-detail > img { max-width:14dvh; }
+@media (max-height:800px), (max-width:960px) {
+  .site:has(.briefing) .nav { min-height:clamp(50px,8dvh,62px); }
+  .briefing .menu-book { padding:clamp(12px,2.5dvh,20px); gap:clamp(8px,1.6dvh,13px); }
+  .briefing .menu-picks { gap:7px; }
+  .briefing .menu-picks button { padding:4px; font-size:.91rem; }
+  .briefing .menu-picks img { width:clamp(28px,5.7dvh,43px); }
+  .briefing .menu-detail { padding:9px 12px; line-height:1.25; }
+  .briefing .menu-detail h3 { font-size:1.28rem; }
+  .briefing .service-chat { padding:12px 16px; }
+  .briefing .service-chat h1 { font-size:clamp(1.4rem,2.6vw,2.1rem); margin:4px 0 9px; }
+  .briefing .service-chat p { padding:5px 10px; font-size:.94rem; }
+  .briefing .service-chat summary { margin-top:6px; }
+  .briefing .first-task { font-size:1rem; }
+  .briefing .home-link { padding:5px 14px; font-size:1rem; }
+}
+@media (max-height:680px), (max-width:740px) {
+  .briefing-controls { display:none; }
+  .briefing .menu-book h2 { font-size:1.42rem; }
+  .briefing .menu-detail, .briefing .menu-detail .recipe-ingredients, .briefing .first-task { font-size:.88rem; }
+  .briefing-actions .button { min-height:39px; padding:6px 12px; }
+  .briefing .service-chat p span { font-size:1.13rem; }
+  .briefing .service-chat .chef-reply { margin:5px 0 7px auto; }
+  .briefing .menu-picks button { display:flex; align-items:center; justify-content:center; gap:5px; }
+  .briefing .menu-picks img { width:33px; margin:0; }
+}
+@media (max-width:740px) and (orientation:portrait) {
+  .briefing .service-intro { display:grid; grid-template-columns:32% 1fr; }
+  .briefing .storefront { aspect-ratio:auto; height:100%; max-height:none; }
+  .briefing .service-chat { padding:8px; border:0; }
+  .briefing .service-chat p { padding:3px 6px; font-size:.8rem; }
+  .briefing .service-chat h1 { font-size:1.27rem; margin:2px 0 5px; }
+  .briefing .menu-picks button { font-size:.8rem; justify-content:start; }
+  .briefing .menu-book { gap:8px; padding:10px; }
+  .briefing .menu-picks { gap:5px; }
+  .briefing .menu-picks img { width:27px; }
+  .briefing .menu-detail { padding:7px; }
+  .briefing-actions { gap:6px; font-size:.75rem; }
+  .briefing .home-link { font-size:.85rem; padding:5px 9px; }
+}
+@media (max-height:540px) and (orientation:landscape), (max-width:740px) and (max-height:760px) and (orientation:portrait) {
+  .site:has(.briefing) .topbar { background:none; position:absolute; right:2vw; top:5px; z-index:1; border:0; box-shadow:none; outline:0; }
+  .site:has(.briefing) .nav { width:auto; min-height:0; }
+  .site:has(.briefing) .brand { display:none; }
+  .site:has(.briefing) .nav-actions { gap:5px; }
+  .site:has(.briefing) .nav-actions .icon-btn { width:32px; height:32px; min-width:32px; padding:0; }
+  .site:has(.briefing) .icon-btn svg { width:17px; }
+  .guide-viewport { align-items:start; }
+  .briefing { transform-origin:top; }
+  .briefing-nav { padding-right:84px; }
+}
+@media (max-width:740px) and (max-height:760px) and (orientation:portrait) {
+  .briefing .home-link { font-size:.76rem; padding:4px 6px; }
+  .briefing-nav .status { font-size:.7rem; padding:4px; }
+  .briefing .menu-picks img { width:22px; }
+  .briefing-actions { flex-wrap:nowrap; }
+  .briefing-actions .button { width:auto; }
+  .briefing .menu-detail .recipe-ingredients { font-size:.78rem; gap:3px; }
+  .briefing .menu-book { gap:6px; padding:7px; }
+}
+@media (max-height:540px) and (orientation:landscape) {
+  .briefing { width:97%; padding:5px 0; }
+  .briefing-nav { margin-bottom:7px; }
+  .briefing .home-link { padding:3px 10px; font-size:.85rem; }
+  .briefing .service-menu { grid-template-columns:32% 1fr; border-width:4px; border-radius:16px; }
+  .briefing .storefront { max-height:30dvh; }
+  .briefing .service-chat { padding:6px 9px; line-height:1.12; }
+  .briefing .service-chat h1 { font-size:1.2rem; margin:3px 0; }
+  .briefing .service-chat .eyebrow { font-size:.65rem; }
+  .briefing .service-chat p, .briefing .service-chat details { font-size:.77rem; padding:3px; }
+  .briefing .service-chat summary { margin:0; }
+  .briefing .menu-book { gap:6px; padding:8px; }
+  .briefing .menu-book h2 { font-size:1.2rem; }
+  .briefing .menu-picks { grid-template-columns:repeat(3,1fr); gap:4px; }
+  .briefing .menu-picks button { padding:3px; font-size:.78rem; min-height:34px; border-radius:8px; }
+  .briefing .menu-picks img { width:25px; }
+  .briefing .menu-detail { padding:5px; gap:6px; border-radius:9px; }
+  .briefing .menu-detail h3 { font-size:1.05rem; }
+  .briefing .menu-detail, .briefing .menu-detail .recipe-ingredients, .briefing .first-task { font-size:.79rem; margin-block:1px; }
+  .briefing-actions { gap:7px; justify-content:start; font-size:.75rem; }
+  .briefing-actions .button { width:auto; min-height:34px; font-size:.83rem; }
+}
+@media (max-height:360px) and (orientation:landscape) {
+  .briefing .menu-picks img { width:20px; }
+  .briefing .menu-picks button { font-size:.7rem; gap:2px; }
+  .briefing .menu-book { gap:4px; padding:6px; }
+  .briefing .menu-detail .recipe-ingredients { gap:3px; }
+  .briefing-actions { flex-wrap:nowrap; }
+  .briefing .storefront { max-height:25dvh; }
 }

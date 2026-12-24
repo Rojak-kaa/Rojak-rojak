@@ -342,7 +342,6 @@ form .button { margin-top: 9px; }
 .account-form input, .account-form select { margin-top: 6px; border-color: #c6b899; background-color: #fffdf6; }
 .sign-in-form input { min-height: 51px; border-radius: 12px; }
 .account-form input:focus, .account-form select:focus { outline: 3px solid #19766630; outline-offset: 1px; border-color: var(--jade); }
-.shop-actions .secondary:last-child { box-shadow: none; background: #e4f0dd; border-color: transparent; }
 .dialog { padding: 46px 26px 30px; border-radius: 22px; border: 3px solid var(--jade); box-shadow: 0 8px #0b4239, 0 20px 50px #122b2670; }
 .dialog::backdrop { background: #0d2e2aaa; backdrop-filter: blur(5px); }
 .player-page h1 { font-size: clamp(2rem, 4vw, 3.35rem); font-weight: 1000; letter-spacing: -.055em; line-height: 1.05; margin-block: 18px; }

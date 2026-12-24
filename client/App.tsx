@@ -107,7 +107,7 @@ async function copy(value: string) {
 function Dialog({ title, close, children }: { title: string; close: () => void; children: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null)
   useEffect(() => { ref.current?.showModal() }, [])
-  return <dialog ref={ref} onCancel={close} className="dialog">
+  return <dialog ref={ref} onCancel={close} className="dialog" aria-label={title}>
     <div className="flex items-center justify-between gap-4"><h2>{title}</h2><button className="icon-btn" aria-label={t('Close')} onClick={close}>×</button></div>
     {children}
   </dialog>
@@ -205,7 +205,22 @@ function ServiceBriefing({ online, chef, room, onReady, onLeave, error }: {
   const recipe = recipeFor(room.difficulty, selected)
   const connected = room.players.filter(player => player.connected)
   const ready = connected.filter(player => player.ready).length
-  return <main className="shell inner briefing">
+  const guide = useRef<HTMLElement>(null)
+  useEffect(() => {
+    const content = guide.current!
+    const viewport = content.parentElement!
+    // Keep wrapped translations, expanded tips and longer recipes inside the available height.
+    const fit = () => {
+      const scale = Math.min(1, viewport.clientHeight / content.offsetHeight)
+      content.style.transform = 'scale(' + scale + ')'
+    }
+    const observer = new ResizeObserver(fit)
+    observer.observe(content)
+    observer.observe(viewport)
+    fit()
+    return () => observer.disconnect()
+  }, [])
+  return <div className="guide-viewport"><main ref={guide} className="shell inner briefing">
     <div className="briefing-nav">
       <button className="back home-link" onClick={onLeave}>← {t("Back to main page")}</button>
       <Status online={online} />
@@ -247,7 +262,7 @@ function ServiceBriefing({ online, chef, room, onReady, onLeave, error }: {
     </div>
     <div className="briefing-controls"><span><kbd>WASD</kbd> / {t('Arrow keys')} · {t('Move')}</span><span><kbd>E</kbd> {t('Pick up, drop, serve')}</span><span><kbd>Space</kbd> {t('Work at a station')}</span></div>
     {error && <p className="error" role="alert">{t(error)}</p>}
-  </main>
+  </main></div>
 }
 
 function CanvasFallback() {
@@ -835,17 +850,35 @@ export default function App() {
       }} />
       </>}
     </Dialog>}
-    {shopMenu && !room && <Dialog title={SHOPS[shopMenu].name} close={() => setShopMenu(undefined)}>
-      <Storefront shop={shopMenu} />
-      <div className="career-line">{t(grade.name)} · {t(grade.difficulty)}<small>{t('Team difficulty follows the host.')}</small></div>
-      <div className="shop-actions">
-        <button className="button primary" disabled={pending} onClick={() => startSolo(undefined, shopMenu)}>{t('Play Solo')}</button>
-        <button className="button secondary" disabled={pending} onClick={() => openLobby(shopMenu)}>{t('Play Team')}</button>
-        <button className="button secondary" disabled={pending} onClick={() => startSolo(SHOPS[shopMenu].tutorial, shopMenu)}>{t('Training')} · {RECIPES[SHOPS[shopMenu].tutorial].name}</button>
-        <LayoutEditor shop={shopMenu} profile={profile} saved={setProfile} />
-        {shopMenu === 'hawker' && <button className="button secondary" disabled={pending} onClick={() => startSolo('aisKacang', shopMenu)}>{t('Training')} · Ais Kacang</button>}
+    {shopMenu && !room && <Dialog title={t('Choose how to play')} close={() => setShopMenu(undefined)}>
+      <div className="mode-intro">
+        <Storefront shop={shopMenu} />
+        <div>
+          <span className="eyebrow">{t(grade.name)} · {t(grade.difficulty)}</span>
+          <h3>{SHOPS[shopMenu].name}</h3>
+          <small>{t('Team difficulty follows the host.')}</small>
+        </div>
       </div>
-      {error && <p className="error" role="alert">{t(error)}</p>}
+      <div className="mode-options">
+        <div className="shop-actions">
+          <button className="button primary" disabled={pending} onClick={() => startSolo(undefined, shopMenu)}>
+            <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="10" r="6"/><path d="M5 28a11 10 0 0 1 22 0Z"/></svg>
+            {t('Play Solo')}
+          </button>
+          <button className="button secondary" disabled={pending} onClick={() => openLobby(shopMenu)}>
+            <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="10" cy="11" r="5"/><circle cx="23" cy="11" r="4"/><path d="M1 27a9 9 0 0 1 18 0ZM21 27q0-5-3-8a8 8 0 0 1 13 8Z"/></svg>
+            {t('Play Team')}
+          </button>
+        </div>
+        <h4>{t('Training')}</h4>
+        {(shopMenu === 'hawker' ? [SHOPS[shopMenu].tutorial,'aisKacang'] : [SHOPS[shopMenu].tutorial]).map(recipe =>
+          <button key={recipe} className="practice-dish" disabled={pending}
+            aria-label={t('Training') + ' · ' + RECIPES[recipe].name} onClick={() => startSolo(recipe,shopMenu)}>
+            <img src={dishArt[recipe]} alt="" />{RECIPES[recipe].name}
+          </button>)}
+        <LayoutEditor shop={shopMenu} profile={profile} saved={setProfile} />
+        {error && <p className="error" role="alert">{t(error)}</p>}
+      </div>
     </Dialog>}
   </div>
 }
