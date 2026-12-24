@@ -3,7 +3,7 @@ import { SHOPS } from '../shared/kitchen.mjs'
 import type { Outfit } from '../shared/profile.mjs'
 import { drawEcoWalk, ecoPortrait, garmentHem, tintEcoPortrait } from './ecoPortrait'
 import { t } from './i18n'
-import marketArt from './assets/village-market.png'
+import { VillageGlobe } from './VillageGlobe'
 
 import { advance, feet, market as farSide, pickRoad, village, type Gate, type Location } from './villageRoads'
 
@@ -24,7 +24,10 @@ type Goal = Location & { action?: 'turn' | 'enter' }
 
 export default function Village({outfit, night, paused, openProfile, enter}: Props) {
   const [market, setMarket] = useState(false)
-  const scene = useRef<HTMLDivElement>(null)
+  const wheel = useRef<SVGGElement>(null)
+  const rotation = useRef(0)
+  const swipe = useRef<{x:number; y:number} | null>(null)
+  const suppressTap = useRef(false)
   const chef = useRef<HTMLButtonElement>(null)
   const sprite = useRef<HTMLCanvasElement>(null)
   const position = useRef<Location>(center)
@@ -36,10 +39,7 @@ export default function Village({outfit, night, paused, openProfile, enter}: Pro
     : {top:'chickenRice', left:'kopitiam', right:'mamak'}
   const destinations = useRef({shops, enter})
   destinations.current = {shops, enter}
-  useEffect(() => {
-    const preload = new Image()
-    preload.src = marketArt
-  }, [])
+
 
   function visit(gate: Gate, cross = false) {
     if (turning.current || paused) return
@@ -55,39 +55,58 @@ export default function Village({outfit, night, paused, openProfile, enter}: Pro
     let portrait: HTMLCanvasElement | undefined
     let frame = 0, last = 0, phase = 0
     const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
-    function draw(walking: boolean) {
-      const [x,y] = feet(roads.current, position.current)
+    function draw(walking: boolean, [x,y] = feet(roads.current, position.current)) {
       actor.style.left = x + '%'
       actor.style.top = y + '%'
       actor.style.height = (13 + y * .11) + '%'
       if (portrait) drawEcoWalk(context, portrait, phase, walking && !reduced ? 1 : 0, hem)
     }
-    let animation: Animation | undefined
+    function setAngle(angle: number) {
+      wheel.current!.style.transform = 'rotate('+angle+'deg)'
+    }
+    let doorTime = 0
     function turn(gate: Gate) {
       keys.clear()
       turning.current = true
-      const world = scene.current!
-      const sign = gate === 'right' ? -1 : 1
-      const rotate = (angle: number) => ({transform:'rotate('+angle*sign+'deg)',opacity:angle ? 0 : 1})
-      function swap() {
-        const next = roads.current === village ? farSide : village
-        const entry = gate === 'left' ? 'right' : gate === 'right' ? 'left' : 'bridge'
+      const delta = gate === 'right' ? -90 : 90
+      const next = roads.current === village ? farSide : village
+      const entry = gate === 'left' ? 'right' : gate === 'right' ? 'left' : 'bridge'
+      const landing: Location = {gate:entry,distance:next[entry].length}
+      const [x,y] = feet(roads.current,position.current)
+      const [endX,endY] = feet(next,landing)
+      const begin = performance.now()
+      const world = actor.parentElement!
+      world.classList.add('rolling')
+      function roll(now: number) {
+        const progress = reduced ? 1 : Math.min(1,Math.max(0,(now-begin)/1450))
+        const t = progress*progress*(3-2*progress)
+        setAngle(rotation.current + delta*t)
+        // Follow the arc of the road around the axle. Keep the chef upright.
+        const radius = Math.hypot((x-50)*16/9,100-y)
+        const endRadius = Math.hypot((endX-50)*16/9,100-endY)
+        const startAngle = Math.atan2((x-50)*16/9,100-y)
+        const endAngle = Math.atan2((endX-50)*16/9,100-endY)
+        const angle = startAngle+(endAngle-startAngle)*t
+        const r = radius+(endRadius-radius)*t
+        phase += Math.min(50,now-last)*.014
+        last = now
+        if (gate === 'bridge') {
+          draw(true,[x,y+35*Math.sin(Math.PI*t)])
+        } else draw(true,[50+Math.sin(angle)*r*9/16,100-Math.cos(angle)*r])
+        if (progress < 1) {
+          frame = requestAnimationFrame(roll)
+          return
+        }
+        rotation.current = (rotation.current+delta)%360
         roads.current = next
         setMarket(next === farSide)
-        position.current = {gate:entry,distance:next[entry].length}
-        goal.current = center
-        draw(false)
-        function resume() {
-          turning.current = false
-          start()
-        }
-        if (reduced) return resume()
-        animation = world.animate([rotate(-42),rotate(0)],{duration:370,easing:'ease-out'})
-        animation.onfinish = resume
+        position.current = landing
+        goal.current = gate === 'bridge' ? {gate:'top',distance:next.top.length,action:'enter'} : center
+        turning.current = false
+        world.classList.remove('rolling')
+        frame = requestAnimationFrame(tick)
       }
-      if (reduced) return swap()
-      animation = world.animate([rotate(0),rotate(42)],{duration:340,easing:'ease-in'})
-      animation.onfinish = swap
+      frame = requestAnimationFrame(roll)
     }
     function tick(now: number) {
       frame = 0
@@ -96,9 +115,16 @@ export default function Village({outfit, night, paused, openProfile, enter}: Pro
       const key = Array.from(keys).pop()
       const gate = key && directions[key]
       const target: Goal | undefined = gate
-        ? {gate,distance:roads.current[gate].length,action:gate === 'top' ? undefined : 'turn'}
+        ? {gate,distance:roads.current[gate].length,action:gate === 'bridge' ? 'turn' : 'enter'}
         : goal.current
-      if (!target) return draw(false)
+      if (!target) {
+        draw(false)
+        const here = position.current
+        if (here.gate !== 'bridge' && here.distance >= roads.current[here.gate].length-2) {
+          destinations.current.enter(destinations.current.shops[here.gate])
+        }
+        return
+      }
       const [x] = feet(roads.current,position.current)
       position.current = advance(position.current,target,reduced && !key ? Infinity : step)
       const dx = feet(roads.current,position.current)[0]-x
@@ -107,12 +133,18 @@ export default function Village({outfit, night, paused, openProfile, enter}: Pro
       const reached = position.current === target
       draw(!reached)
       if (!reached) {
+        doorTime = 0
         frame = requestAnimationFrame(tick)
         return
       }
       goal.current = undefined
-      if (target.action === 'turn') turn(target.gate)
-      else if (target.action === 'enter' && target.gate !== 'bridge') {
+      if (target.action === 'turn') return turn(target.gate)
+      if (key && (gate === 'left' || gate === 'right')) {
+        // Stop at the door to order, or keep walking past it to roll the globe.
+        doorTime ||= now
+        if (now-doorTime < 400) frame = requestAnimationFrame(tick)
+        else turn(gate)
+      } else if (target.gate !== 'bridge' && target.distance >= roads.current[target.gate].length-2) {
         destinations.current.enter(destinations.current.shops[target.gate])
       }
     }
@@ -127,6 +159,7 @@ export default function Village({outfit, night, paused, openProfile, enter}: Pro
       if (paused || event.ctrlKey || event.metaKey || event.altKey || !Object.hasOwn(directions,key)) return
       event.preventDefault()
       if (turning.current || event.repeat) return
+      doorTime = 0
       goal.current = undefined
       keys.add(key)
       start()
@@ -142,7 +175,8 @@ export default function Village({outfit, night, paused, openProfile, enter}: Pro
     return () => {
       image.onload = null
       cancelAnimationFrame(frame)
-      animation?.cancel()
+      actor.parentElement?.classList.remove('rolling')
+      if (wheel.current) setAngle(rotation.current)
       turning.current = false
       goal.current = undefined
       window.removeEventListener('keydown',keyDown)
@@ -154,7 +188,22 @@ export default function Village({outfit, night, paused, openProfile, enter}: Pro
   return <>
     <div className="landing-scene">
       <div className="village-sky" aria-hidden="true" />
-      <div ref={scene} className={'village-world' + (market ? ' village-market' : '')} onClick={() => startWalk.current()}>
+      <div onPointerDown={event => {
+        suppressTap.current = false
+        swipe.current = {x:event.clientX,y:event.clientY}
+      }} onPointerUp={event => {
+        const from = swipe.current
+        swipe.current = null
+        if (!from || paused || turning.current) return
+        const dx = event.clientX-from.x
+        if (Math.abs(dx) < 42 || Math.abs(dx) < Math.abs(event.clientY-from.y)*1.4) return
+        suppressTap.current = true
+        visit(dx < 0 ? 'right' : 'left',true)
+        startWalk.current()
+      }} onClickCapture={event => {
+        if (suppressTap.current && event.detail) event.stopPropagation()
+      }} className={'village-world' + (market ? ' village-market' : '')} onClick={() => startWalk.current()}>
+        <VillageGlobe wheel={wheel} />
         <div className="village-art" aria-hidden="true" onClick={event => {
           const rect = event.currentTarget.getBoundingClientRect()
           const x = (event.clientX - rect.left)*100/rect.width
@@ -170,18 +219,14 @@ export default function Village({outfit, night, paused, openProfile, enter}: Pro
           const label = id === 'chickenRice' ? 'Nasi Ayam' : SHOPS[id].name
           return <button key={gate} type="button" className={'town-building gate-'+gate}
             aria-label={t(SHOPS[id].name)} disabled={paused} onClick={() => visit(gate)}>
-            <span>{gate === 'bridge' && '↙ '}{label}</span>
+            <span>{label}</span>
           </button>
         })}
-        {(['left','right'] as const).map(side =>
-          <button key={side} className={'village-edge edge-'+side} disabled={paused}
-            aria-label={t('Turn globe') + (side === 'left' ? ' ←' : ' →')}
-            onClick={() => visit(side,true)}>{side === 'left' ? '‹' : '›'}</button>)}
         <button ref={chef} type="button" className="village-chef" aria-label={t('Your profile')} onClick={openProfile}>
           <canvas width="303" height="480" ref={sprite}/>
         </button>
       </div>
     </div>
-    <p className="village-hint">{t('Walk on the paths · Reach an edge to turn the globe')}</p>
+    <p className="village-hint">{t('Tap a path to walk · Swipe to turn the globe')}</p>
   </>
 }

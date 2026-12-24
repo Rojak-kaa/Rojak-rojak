@@ -1,5 +1,9 @@
 import { LayoutEditor } from './LayoutEditor'
 import Village from './Village'
+import chickenGuide from './assets/guide-chickenRice.png'
+import mamakGuide from './assets/guide-mamak.png'
+import coffeeGuide from './assets/guide-kopitiam.png'
+import marketGuide from './assets/village-market.png'
 import { ControlTools, useControlLayout } from './ControlLayout'
 import { customers } from './model'
 import { usePhoneLandscape } from './phoneLandscape'
@@ -178,6 +182,20 @@ function finishHint(id: string) {
   return t(FINISH[id] ?? '')
 }
 
+// Only the storefront illustration is shown. The menu and guide remain live.
+const storefronts: Record<string, [string, string, number, number]> = {
+  chickenRice: [chickenGuide,'156 184 380 257',1400,736],
+  mamak: [mamakGuide,'156 180 382 256',1408,727],
+  kopitiam: [coffeeGuide,'156 181 381 258',1408,731],
+  hawker: [marketGuide,'512 13 624 421',1672,941]
+}
+function Storefront({shop}: {shop?: string | null}) {
+  const [src,viewBox,width,height] = storefronts[shop ?? 'hawker'] ?? storefronts.hawker
+  return <svg aria-hidden="true" className="storefront" viewBox={viewBox} preserveAspectRatio="xMidYMid slice">
+    <image href={src} width={width} height={height} preserveAspectRatio="none"/>
+  </svg>
+}
+
 function ServiceBriefing({ online, chef, room, onReady, onLeave, error }: {
   online: boolean; chef?: Player; room: Room; onReady: () => void; onLeave: () => void; error: string
 }) {
@@ -194,7 +212,7 @@ function ServiceBriefing({ online, chef, room, onReady, onLeave, error }: {
     </div>
     <div className="service-menu">
       <section className="service-intro">
-        <div className="shop-picture" aria-hidden="true" />
+        <Storefront shop={room.shop} />
         <div className="service-chat">
           <span className="eyebrow">{room.training ? t('UNTIMED PRACTICE') : t('PRE-GAME GUIDE') + ' · ' + t(room.difficulty)}</span>
           <h1>{room.shop ? SHOPS[room.shop].name : t('Before service')}</h1>
@@ -818,7 +836,7 @@ export default function App() {
       </>}
     </Dialog>}
     {shopMenu && !room && <Dialog title={SHOPS[shopMenu].name} close={() => setShopMenu(undefined)}>
-      <div className="shop-picture" aria-hidden="true" />
+      <Storefront shop={shopMenu} />
       <div className="career-line">{t(grade.name)} · {t(grade.difficulty)}<small>{t('Team difficulty follows the host.')}</small></div>
       <div className="shop-actions">
         <button className="button primary" disabled={pending} onClick={() => startSolo(undefined, shopMenu)}>{t('Play Solo')}</button>

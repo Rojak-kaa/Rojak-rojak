@@ -1,0 +1,84 @@
+.site:has(.briefing) {
+  --ink:#502c19;
+  --muted:#68452d;
+  color:var(--ink);
+  background:
+    radial-gradient(circle at 43px 21px,#fff4cd 1px,transparent 1.6px) 0 0 / 157px 183px,
+    radial-gradient(circle at 20px 57px,#fff9 1px,transparent 1.6px) 0 0 / 93px 129px,
+    radial-gradient(ellipse 32% 17% at 0% 43%,#ffe2bf44,transparent),
+    radial-gradient(ellipse 37% 16% at 105% 40%,#ffd4ae55,transparent),
+    linear-gradient(#262b51,#53537e 43%,#d79b87 95%) fixed;
+}
+.site:has(.briefing) .topbar {
+  color:#74482a; background:linear-gradient(120deg,#fff0ce,#f6e5c6);
+  border-block:4px double #b78a5b; outline:1px solid #e4c498;
+  outline-offset:-10px; box-shadow:0 4px 9px #22102655;
+}
+.site:has(.briefing) .nav { width:93%; max-width:1500px; min-height:80px; }
+.site:has(.briefing) .brand { color:#74482a; }
+.site:has(.briefing) .icon-btn, .briefing .home-link {
+  background:linear-gradient(#fff5df,#f5dfb7); border:2px solid #ae8254; border-radius:30px;
+  color:#653c22; box-shadow:inset 0 0 0 2px #ffefca,0 3px #ac825c,0 5px 10px #371d3233;
+}
+.briefing { max-width:1100px; padding-block:22px; }
+.briefing-nav { margin-bottom:18px; }
+.briefing .home-link { font-size:1.1rem; }
+.briefing .service-menu {
+  background:linear-gradient(105deg,#f5e2be,#ffefce 68%,#f7e7c9);
+  border:6px double #c9a77c; box-shadow:0 0 0 2px #ffe4b9,0 12px 35px #28182d66;
+}
+.briefing .service-intro {
+  background:linear-gradient(125deg,color-mix(in srgb,var(--stall),white 10%),var(--stall));
+  border-right:5px double #dbb580;
+}
+.site[data-shop=chickenRice] .briefing { --stall:#a5442a; --trim:#f3be70; }
+.site[data-shop=mamak] .briefing { --stall:#17553f; --trim:#f1c379; }
+.site[data-shop=kopitiam] .briefing { --stall:#563321; --trim:#bbd9c5; }
+.storefront { display:block; width:100%; aspect-ratio:1.48; overflow:hidden; }
+.dialog .storefront { margin:14px 0; border-radius:15px; max-height:26vh; }
+.briefing .service-chat { padding:22px; border-top:4px double #dcac74; }
+.briefing .service-chat h1 { color:#ffebc6; font-size:clamp(1.7rem,3vw,2.6rem); }
+.briefing .service-chat p { font-size:1rem; padding:9px 13px; }
+.briefing .service-chat summary { margin-top:14px; text-decoration:underline; text-underline-offset:5px; }
+.briefing .menu-book { padding:clamp(16px,2vw,30px); gap:17px; }
+.briefing .menu-picks { gap:10px; }
+.briefing .menu-picks button {
+  border-color:#be986c; background:#fff7e2b8; font-size:.97rem; color:#502d17;
+  transition:background .16s,box-shadow .16s;
+}
+.briefing .menu-picks button:hover { background:#ffdfad; }
+.briefing .menu-picks button[aria-pressed=true] {
+  background:var(--stall); color:#fff4d8; border-color:var(--stall);
+  box-shadow:inset 0 0 0 3px #efba76,0 4px 8px #61310c33;
+}
+.briefing .menu-picks img { width:50px; filter:drop-shadow(0 2px 1px #45220e40); }
+.briefing .menu-detail {
+  background:linear-gradient(110deg,#f9e3bb,#f5dbad); border:2px solid #e3be86;
+  font-size:1rem; min-height:148px;
+}
+.briefing .menu-detail h3 { font-size:1.5rem; }
+.briefing .menu-detail .recipe-ingredients { gap:6px 10px; font-size:.97rem; }
+.briefing .menu-detail strong:not(.chop-first) { font-weight:600; }
+.briefing .first-task { font-size:1.1rem; }
+.briefing-actions .button.primary {
+  color:#fff4d8; background:linear-gradient(#c76a43,#a74b2d); border:2px solid #80351e;
+  box-shadow:inset 0 0 0 2px #eca075,0 3px #75331d,0 5px 10px #62290744;
+}
+.briefing-controls { color:#fff8df; text-shadow:0 1px 4px #331630; }
+.briefing-controls kbd { text-shadow:none; color:#533421; }
+.site:has(.briefing) .site-footer { display:none; }
+@media (max-width:960px) {
+  .briefing { width:96%; }
+  .briefing .menu-book,.briefing .service-chat { padding:14px; gap:11px; }
+  .briefing .menu-picks button,.briefing .service-chat p { font-size:.84rem; }
+  .briefing .menu-picks img { width:36px; }
+  .briefing .service-intro { border-right:none; }
+  .site:has(.briefing) .nav { min-height:64px; }
+}
+@media (max-width:740px) {
+  .briefing .service-intro { grid-template-columns:1fr; }
+  .briefing .storefront { max-height:210px; }
+  .briefing .menu-picks { grid-template-columns:repeat(2,1fr); }
+  .briefing-nav { gap:6px; }
+  .briefing .home-link { font-size:.85rem; padding:7px 10px; }
+}
