@@ -1,5 +1,7 @@
 export const LANGUAGES = { en: 'English', ms: 'Bahasa Melayu', zh: '简体中文（普通话）', ta: 'தமிழ்' }
 export const CHEFS = {
+  girl: { name: 'Girl', skin: 0xe6a272, hair: 0x513529 },
+  boy: { name: 'Boy', skin: 0xe6a272, hair: 0x513529 },
   ayu: { name: 'Ayu', culture: 'Malay', skin: 0xefc2a7, hair: 0x242024 },
   liWei: { name: 'Li Wen', culture: 'Chinese', skin: 0xf9c59e, hair: 0x47302c },
   kavitha: { name: 'Kavitha', culture: 'Indian', skin: 0xc78761, hair: 0x322633 },
@@ -15,6 +17,13 @@ export const GARMENTS = {
   kurta: 'Kurta',
   saree: 'Sari',
   striped: 'Striped shirt'
+}
+export const SETS = { none:'T-shirt & shorts', chef:'Chef uniform', check:'Kopitiam', batik:'Batik' }
+export function isSetChef(chef) { return chef === 'girl' || chef === 'boy' }
+export function dress(chef, garment = 'none') {
+  return { ...BASE_OUTFIT, chef, garment, hairStyle:chef === 'girl' ? 'bob' : 'short',
+    accessory:garment === 'chef' ? 'chef' : garment === 'batik' && chef === 'boy' ? 'songkok' : 'none',
+    expression:'happy', handSign:garment === 'none' ? 'relaxed' : 'wave' }
 }
 export const ACCESSORIES = { chef: 'Chef hat', songkok: 'Songkok', flower: 'Flower', sprout: 'Sprout', none: 'No headwear' }
 export const EXPRESSIONS = { none: 'Blank face', calm: 'Calm', happy: 'Happy', wink: 'Wink', worried: 'Worried', determined: 'Determined', sleepy: 'Sleepy' }
@@ -39,6 +48,7 @@ export function canChangeSkinTone(chef) {
 }
 
 export function lockSignatureOutfit(outfit) {
+  if (isSetChef(outfit.chef)) return dress(outfit.chef, Object.hasOwn(SETS,outfit.garment) ? outfit.garment : 'none')
   const skinTone = canChangeSkinTone(outfit.chef) && Number.isInteger(outfit.skinTone) && SKIN_TONES[outfit.skinTone] ? outfit.skinTone : null
   outfit = { ...outfit, skinTone }
   if (!Object.hasOwn(FIXED_OUTFITS, outfit.chef)) return outfit

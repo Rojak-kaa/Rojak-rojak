@@ -6,6 +6,11 @@ export function setLanguage(value: Language) {
 }
 
 const entries = `
+Girl|Perempuan|女孩|சிறுமி
+Boy|Lelaki|男孩|சிறுவன்
+T-shirt & shorts|Kemeja-T dan seluar pendek|短袖和短裤|டி-ஷர்ட் மற்றும் அரைக்கால் சட்டை
+Chef uniform|Pakaian cef|厨师服|சமையலர் சீருடை
+Batik|Batik|蜡染服|பாத்திக்
 Space · Mop water|Space · Mop air|Space · 拖干积水|Space · நீரைத் துடை
 MOP|MOP|拖把|துடைப்பான்
 E · Take mop|E · Ambil mop|E · 拿起拖把|E · துடைப்பானை எடு

@@ -9,7 +9,9 @@ import type { Profile } from './model'
 import { t } from './i18n'
 import { backend, friends, session, sessionKey } from './hosting'
 import { cloudAccount } from './cloudAccount.js'
-import { ecoPortrait, ECO_HEIGHT, ECO_WIDTH, tintEcoPortrait, usesEcoPortrait } from './ecoPortrait'
+import { portraitSource, ECO_HEIGHT, ECO_WIDTH, tintEcoPortrait, usesEcoPortrait } from './ecoPortrait'
+import { illustration, outfitCards } from './illustrations'
+import { dress, SETS, isSetChef } from '../shared/profile.mjs'
 
 const clothingGroups = [
   ['Malay', 'bajuMelayu', 'bajuKurung'],
@@ -78,6 +80,7 @@ export function SignIn({ language, onSignIn }: { language: Language; onSignIn: (
 }
 
 export function OutfitPreview({ outfit }: { outfit: Outfit }) {
+  if (illustration(outfit)) return <img src={illustration(outfit)} className="set-avatar" alt="" />
   const fabric = PALETTE[outfit.fabric]
   const trim = PALETTE[outfit.trim]
   const background = outfit.garment === 'striped' ? `repeating-linear-gradient(${fabric} 0 5px, ${trim} 5px 9px)` : fabric
@@ -94,7 +97,7 @@ function EcoChefPreview({ outfit }: { outfit: Outfit }) {
       context.clearRect(0, 0, ECO_WIDTH, ECO_HEIGHT)
       context.drawImage(tintEcoPortrait(source, outfit), 0, 0)
     }
-    source.src = ecoPortrait
+    source.src = portraitSource(outfit)
     return () => { source.onload = null }
   }, [outfit])
   return <canvas ref={canvas} width={ECO_WIDTH} height={ECO_HEIGHT} className="eco-chef-portrait" role="img" aria-label={t(CHEFS[outfit.chef].name)} />
@@ -114,7 +117,7 @@ function ChefPreview({ outfit }: { outfit: Outfit }) {
 }
 
 export function Wardrobe({ profile, onSave, onSignOut, onboarding }: { profile: Profile; onSave: (profile: Profile) => void; onSignOut: () => Promise<void>; onboarding: boolean }) {
-  const [draft, setDraft] = useState(profile)
+  const [draft, setDraft] = useState(() => onboarding ? {...profile,outfit:dress('girl')} : profile)
   useEffect(() => {
     setDraft(previous => ({ ...previous, coins: profile.coins, gear: profile.gear, owned: profile.owned }))
   }, [profile])
@@ -145,12 +148,15 @@ export function Wardrobe({ profile, onSave, onSignOut, onboarding }: { profile: 
   const next = grades[grades.indexOf(grade) + 1]
   const fixedClothing = FIXED_OUTFITS[draft.outfit.chef]
   const eco = draft.outfit.chef === ECO_OUTFIT.chef
+  const illustrated = isSetChef(draft.outfit.chef)
   function outfit(part: keyof Outfit, value: string | number | null) {
     setDraft(previous => {
       if (part === 'chef') {
         const chef = String(value)
+        if (isSetChef(chef)) return {...previous, outfit:dress(chef,isSetChef(previous.outfit.chef) ? previous.outfit.garment : 'none')}
         return { ...previous, outfit: { ...(FIXED_OUTFITS[chef] ?? BASE_OUTFIT), chef } }
       }
+      if (part === 'garment' && isSetChef(previous.outfit.chef)) return {...previous,outfit:dress(previous.outfit.chef,String(value))}
       return { ...previous, outfit: { ...previous.outfit, [part]: value } }
     })
     setSaved(false)
@@ -236,6 +242,13 @@ export function Wardrobe({ profile, onSave, onSignOut, onboarding }: { profile: 
         {chef.culture && id !== ECO_OUTFIT.chef ? chef.name + ' · ' + t(chef.culture) : t(chef.name)}
       </option>)}
     </select></label>
+    {illustrated ? <fieldset className="set-picker"><legend>{t('Clothing')}</legend>
+      {Object.entries(SETS).map(([id,label]) => <button key={id} type="button"
+        aria-pressed={draft.outfit.garment === id} onClick={() => outfit('garment',id)}>
+        <img src={outfitCards[id] ?? illustration(dress(draft.outfit.chef))} alt="" />
+        {t(label)}
+      </button>)}
+    </fieldset> : <>
     {fixedClothing ? <p>{t(GARMENTS[fixedClothing.garment])} · {t(HAIRSTYLES[fixedClothing.hairStyle])}</p> :
     <label>{t('Clothing')}<select aria-label={t('Clothing')} value={draft.outfit.garment} onChange={event => outfit('garment', event.target.value)}>
       <option value="none">{t(GARMENTS.none)}</option>
@@ -251,7 +264,14 @@ export function Wardrobe({ profile, onSave, onSignOut, onboarding }: { profile: 
         <button type="button" className="swatch" style={{ background: color }} aria-label={t(label) + ' ' + (index + 1)}
           aria-pressed={draft.outfit[part] === index} onClick={() => outfit(part, index)} key={color} />)}</fieldset>)}
     </>}
-    {area === 'Makeup desk' && <>
+    </>}
+    {area === 'Makeup desk' && illustrated && <div className="set-picker">
+      {['girl','boy'].map(id => <button key={id} type="button" aria-pressed={draft.outfit.chef === id} onClick={() => outfit('chef',id)}>
+        <img src={illustration(dress(id,draft.outfit.garment))} alt="" />{t(CHEFS[id].name)}
+      </button>)}
+      <button type="button" onClick={() => outfit('chef','custom')}>{t('Customise')}</button>
+    </div>}
+    {area === 'Makeup desk' && !illustrated && <>
     {!fixedClothing && <label>{t('Hairstyle')}<select value={draft.outfit.hairStyle} onChange={event => outfit('hairStyle', event.target.value)}>
       {Object.entries(HAIRSTYLES).map(([id, label]) => <option key={id} value={id}>{t(label)}</option>)}
     </select></label>}

@@ -6,7 +6,7 @@ import { promisify } from 'node:util'
 import { coinsPerDish, furniture, upgrades, validHome, newHome } from '../shared/home.mjs'
 import express from 'express'
 import { SHOPS, layoutChanged, validPlan } from '../shared/kitchen.mjs'
-import { ACCESSORIES, AYU_OUTFIT, CHEFS, DEFAULT_OUTFIT, EXPRESSIONS, GARMENTS, HAIRSTYLES, HAND_SIGNS, LANGUAGES, lockSignatureOutfit, PALETTE, SKIN_TONES } from '../shared/profile.mjs'
+import { ACCESSORIES, dress, isSetChef, SETS, CHEFS, DEFAULT_OUTFIT, EXPRESSIONS, GARMENTS, HAIRSTYLES, HAND_SIGNS, LANGUAGES, lockSignatureOutfit, PALETTE, SKIN_TONES } from '../shared/profile.mjs'
 
 const derive = promisify(scrypt)
 const COOKIE = 'rojak_account'
@@ -134,7 +134,7 @@ export function createAccounts(path) {
       const key = await derive(password, salt, 64)
       const id = randomUUID()
       const language = Object.hasOwn(LANGUAGES, req.body.language) ? req.body.language : 'en'
-      const result = db.prepare('INSERT OR IGNORE INTO users (id, username, name, salt, password, language, outfit) VALUES (?, ?, ?, ?, ?, ?, ?)').run(id, username, name, salt, key.toString('hex'), language, JSON.stringify(AYU_OUTFIT))
+      const result = db.prepare('INSERT OR IGNORE INTO users (id, username, name, salt, password, language, outfit) VALUES (?, ?, ?, ?, ?, ?, ?)').run(id, username, name, salt, key.toString('hex'), language, JSON.stringify(dress('girl')))
       if (!result.changes) return res.status(409).json({ error: 'That username is already taken.' })
       return issue(res, id)
     } catch (error) { next(error) }
@@ -149,7 +149,7 @@ export function createAccounts(path) {
     const hairStyle = outfit?.hairStyle ?? DEFAULT_OUTFIT.hairStyle
     const skinTone = outfit?.skinTone ?? null
     if (typeof name !== 'string' || !name.trim() || name.length > 20 || !Object.hasOwn(LANGUAGES, language) ||
-      !outfit || !Object.hasOwn(CHEFS, outfit.chef) || !Object.hasOwn(GARMENTS, outfit.garment) || !Object.hasOwn(ACCESSORIES, outfit.accessory) ||
+      !outfit || !Object.hasOwn(CHEFS, outfit.chef) || !Object.hasOwn(isSetChef(outfit.chef) ? SETS : GARMENTS, outfit.garment) || !Object.hasOwn(ACCESSORIES, outfit.accessory) ||
       typeof expression !== 'string' || !Object.hasOwn(EXPRESSIONS, expression) ||
       typeof handSign !== 'string' || !Object.hasOwn(HAND_SIGNS, handSign) ||
       typeof hairStyle !== 'string' || !Object.hasOwn(HAIRSTYLES, hairStyle) ||

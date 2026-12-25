@@ -339,7 +339,17 @@ test('sign-in, language and outfit survive a server restart', async () => {
     const cookie = await register(first, 'chef_persist')
     const initial = await fetch(first + '/api/account/me', { headers: { cookie } }).then(response => response.json())
     assert.equal(initial.outfitConfigured, false)
-    assert.deepEqual(initial.outfit, AYU_OUTFIT)
+    assert.equal(initial.outfit.chef, 'girl')
+    assert.equal(initial.outfit.garment, 'none')
+    for (const chef of ['boy','girl']) for (const garment of ['chef','check','batik','none']) {
+      const saved = await fetch(first + '/api/account/me', {
+        method:'PATCH', headers:{ cookie, 'content-type':'application/json' },
+        body:JSON.stringify({name:'Mei', language:'zh', outfit:{...initial.outfit, chef, garment}})
+      })
+      const {outfit} = await saved.json()
+      assert.equal(outfit.chef,chef)
+      assert.equal(outfit.garment,garment)
+    }
     const ayu = { ...AYU_OUTFIT, accessory: 'songkok', expression: 'happy', handSign: 'wave', fabric: 2 }
     const locked = await fetch(first + '/api/account/me', {
       method: 'PATCH', headers: { cookie, 'Content-Type': 'application/json' },

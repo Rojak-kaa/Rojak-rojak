@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { SHOPS } from '../shared/kitchen.mjs'
 import type { Outfit } from '../shared/profile.mjs'
-import { drawEcoWalk, ecoPortrait, garmentHem, tintEcoPortrait } from './ecoPortrait'
+import { drawEcoWalk, portraitSource, walkHem, tintEcoPortrait } from './ecoPortrait'
 import { t } from './i18n'
 import { VillageGlobe } from './VillageGlobe'
 
@@ -22,9 +22,18 @@ const directions: Record<string, Gate> = {
 const center: Location = {gate:'top', distance:0}
 type Goal = Location & { action?: 'turn' | 'enter' }
 
+// Rotate in the globe's 1600 × 900 coordinate system, including on tall screens.
+function project([x,y]: [number,number], angle: number): [number,number] {
+  const c = Math.cos(angle), s = Math.sin(angle)
+  return [50+(x-50)*c-(y-100)*s*9/16,100+(x-50)*s*16/9+(y-100)*c]
+}
+
 export default function Village({outfit, night, paused, openProfile, enter}: Props) {
   const [market, setMarket] = useState(false)
   const wheel = useRef<SVGGElement>(null)
+  const bank = useRef<SVGGElement>(null)
+  const doors = useRef<HTMLDivElement>(null)
+  const camera = useRef(0)
   const rotation = useRef(0)
   const swipe = useRef<{x:number; y:number} | null>(null)
   const suppressTap = useRef(false)
@@ -47,23 +56,40 @@ export default function Village({outfit, night, paused, openProfile, enter}: Pro
     goal.current = {gate, distance:roads.current[gate].length, action:gate === 'bridge' ? 'turn' : 'enter'}
   }
 
-  useEffect(() => {
+  useLayoutEffect(() => {
+    const globe = wheel.current!
+    const entrances = doors.current!
+    const crossing = bank.current!
     const context = sprite.current!.getContext('2d')!
     const actor = chef.current!
     const image = new Image()
-    const hem = garmentHem(outfit.garment)
+    const hem = walkHem(outfit)
     const keys = new Set<string>()
     let portrait: HTMLCanvasElement | undefined
     let frame = 0, last = 0, phase = 0
     const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
-    function draw(walking: boolean, [x,y] = feet(roads.current, position.current)) {
+    function follow(location: Location, map = roads.current) {
+      if (reduced || location.gate === 'bridge') return 0
+      const [x,y] = feet(map,location)
+      return -.81*Math.atan2((x-50)*16/9,100-y)
+    }
+    function draw(walking: boolean, point?: [number,number]) {
+      const location = position.current
+      const offset = follow(location)
+      if (!point) setAngle(rotation.current + offset*180/Math.PI,offset)
+      const [x,y] = point ?? project(feet(roads.current,location),offset)
       actor.style.left = x + '%'
       actor.style.top = y + '%'
-      actor.style.height = (13 + y * .11) + '%'
+      actor.style.height = (15 + y * .11) + '%'
       if (portrait) drawEcoWalk(context, portrait, phase, walking && !reduced ? 1 : 0, hem)
     }
-    function setAngle(angle: number) {
-      wheel.current!.style.transform = 'rotate('+angle+'deg)'
+    function setAngle(angle: number, offset: number) {
+      camera.current = offset
+      globe.style.transform = 'rotate('+angle+'deg)'
+      const ratio = world.clientWidth / world.clientHeight
+      const c = Math.cos(offset), s = Math.sin(offset)
+      entrances.style.transform = 'matrix('+[c,s*16/9/ratio,-s*ratio*9/16,c,0,0]+')'
+      crossing.setAttribute('transform','rotate('+(offset*180/Math.PI)+' 800 900)')
     }
     let doorTime = 0
     const world = actor.parentElement!
@@ -72,9 +98,13 @@ export default function Village({outfit, night, paused, openProfile, enter}: Pro
       const {gate,progress:t} = motion
       const next = roads.current === village ? farSide : village
       const entry = gate === 'left' ? 'right' : gate === 'right' ? 'left' : 'bridge'
-      const [x,y] = feet(roads.current,position.current)
-      const [endX,endY] = feet(next,{gate:entry,distance:next[entry].length})
-      setAngle(rotation.current + (gate === 'right' ? -90 : 90)*t)
+      const target: Location = {gate:entry,distance:next[entry].length}
+      const a = follow(position.current)
+      const b = follow(target,next)
+      const [x,y] = project(feet(roads.current,position.current),a)
+      const [endX,endY] = project(feet(next,target),b)
+      const offset = a+(b-a)*t
+      setAngle(rotation.current + (gate === 'right' ? -90 : 90)*t + offset*180/Math.PI,offset)
       const radius = Math.hypot((x-50)*16/9,100-y)
       const endRadius = Math.hypot((endX-50)*16/9,100-endY)
       const startAngle = Math.atan2((x-50)*16/9,100-y)
@@ -115,6 +145,7 @@ export default function Village({outfit, night, paused, openProfile, enter}: Pro
       keys.clear()
       goal.current = undefined
       const gate = delta < 0 ? 'right' : 'left'
+      context.canvas.style.transform = delta > 0 ? 'scaleX(-1)' : ''
       phase += Math.abs(delta)*.38
       if (!roll.current) {
         const target = {gate,distance:roads.current[gate].length} as Location
@@ -133,8 +164,7 @@ export default function Village({outfit, night, paused, openProfile, enter}: Pro
         roll.current.automatic = false
         rotateBy(delta*(roll.current.gate === 'right' ? -1 : 1)/85)
       }
-      if (!roll.current) draw(false)
-      else paintTurn(false)
+      start()
     }
     let ramp = 0
     function tick(now: number) {
@@ -144,6 +174,7 @@ export default function Village({outfit, night, paused, openProfile, enter}: Pro
       last = now
       const key = Array.from(keys).pop()
       const gate = key && directions[key]
+      if (swipe.current && suppressTap.current && !gate) return
       if (roll.current) {
         const motion = roll.current
         if (!gate && !motion.automatic) {
@@ -216,13 +247,16 @@ export default function Village({outfit, night, paused, openProfile, enter}: Pro
     function keyUp(event: KeyboardEvent) { keys.delete(event.key.toLowerCase()) }
     function blur() { keys.clear(); if (roll.current) roll.current.automatic=false }
     image.onload = () => { portrait = tintEcoPortrait(image, outfit); if (roll.current) paintTurn(false); else draw(false) }
-    image.src = ecoPortrait
+    image.src = portraitSource(outfit)
+    const resize = new ResizeObserver(() => roll.current ? paintTurn(false) : draw(false))
+    resize.observe(world)
     startWalk.current = start
     window.addEventListener('keydown',keyDown)
     window.addEventListener('keyup',keyUp)
     window.addEventListener('blur',blur)
     return () => {
       image.onload = null
+      resize.disconnect()
       cancelAnimationFrame(frame)
       if (roll.current) roll.current.automatic = false
       goal.current = undefined
@@ -247,16 +281,17 @@ export default function Village({outfit, night, paused, openProfile, enter}: Pro
         suppressTap.current = true
         swipe.current = {x:event.clientX,y:event.clientY}
         drag.current(dx*180/event.currentTarget.clientWidth)
-      }} onPointerCancel={() => { swipe.current=null }} onPointerUp={() => {
+      }} onPointerCancel={() => { swipe.current=null; startWalk.current() }} onPointerUp={() => {
         swipe.current = null
+        if (suppressTap.current) startWalk.current()
       }} onClickCapture={event => {
         if (suppressTap.current && event.detail) event.stopPropagation()
       }} className={'village-world' + (market ? ' village-market' : '')} onClick={() => startWalk.current()}>
-        <VillageGlobe wheel={wheel} />
+        <VillageGlobe wheel={wheel} bank={bank} />
         <div className="village-art" aria-hidden="true" onClick={event => {
           const rect = event.currentTarget.getBoundingClientRect()
-          const x = (event.clientX - rect.left)*100/rect.width
-          const y = (event.clientY - rect.top)*100/rect.height
+          const [x,y] = project([(event.clientX - rect.left)*100/rect.width,
+            (event.clientY - rect.top)*100/rect.height],-camera.current)
           if (paused) return
           if (roll.current) {
             roll.current.automatic = true
@@ -267,6 +302,7 @@ export default function Village({outfit, night, paused, openProfile, enter}: Pro
           if (target) goal.current = target
         }} />
         {!night && <div className="village-sun" aria-hidden="true" />}
+        <div className="village-doors" ref={doors}>
         {(['top','left','right','bridge'] as const).map(gate => {
           const id = gate === 'bridge' ? (market ? 'chickenRice' : 'hawker') : shops[gate]
           const label = id === 'chickenRice' ? 'Nasi Ayam' : SHOPS[id].name
@@ -275,6 +311,7 @@ export default function Village({outfit, night, paused, openProfile, enter}: Pro
             <span>{label}</span>
           </button>
         })}
+        </div>
         <button ref={chef} type="button" className="village-chef" aria-label={t('Your profile')} onClick={openProfile}>
           <canvas width="303" height="480" ref={sprite}/>
         </button>

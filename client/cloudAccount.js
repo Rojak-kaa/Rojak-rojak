@@ -1,5 +1,5 @@
 import { Account, Client, ID } from 'appwrite'
-import { AYU_OUTFIT, lockSignatureOutfit } from '../shared/profile.mjs'
+import { dress, lockSignatureOutfit } from '../shared/profile.mjs'
 import { coinsPerDish, furniture, upgrades, newHome } from '../shared/home.mjs'
 import { layoutChanged, validPlan } from '../shared/kitchen.mjs'
 
@@ -27,7 +27,7 @@ export async function cloudAccount(path, method, data) {
     if (path === 'register') await account.create({userId:ID.unique(),email,password,name})
     await account.createEmailPasswordSession({email,password})
     const user = await account.get()
-    return save(user.prefs.chef ?? {id:user.$id, username, name:user.name, language, outfit:AYU_OUTFIT,
+    return save(user.prefs.chef ?? {id:user.$id, username, name:user.name, language, outfit:dress('girl'),
       coins:0, served:0, totalScore:0, rounds:0, gear:{knife:0,pan:0}, layouts:{}, edits:0,
       home:newHome, owned:[], outfitConfigured:false})
   }

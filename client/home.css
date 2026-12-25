@@ -52,3 +52,18 @@
 .wardrobe-page[data-period="night"] #sky stop:nth-child(2) { stop-color:#132e68; }
 .wardrobe-page[data-period="night"] #sky stop:last-child { stop-color:#3964a0; }
 .wardrobe-page[data-period="night"] .interior svg > circle { fill:#edf6ff; }
+.set-avatar { width:56px; height:56px; object-fit:contain; }
+.set-picker { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px; margin:12px 0; }
+.set-picker legend { margin-bottom:6px; font-weight:900; }
+.set-picker button {
+  position:relative; display:flex; flex-direction:column; align-items:center; justify-content:center;
+  padding:6px 2px; font-size:clamp(12px,1.3vw,15px); font-weight:850; line-height:1.2;
+  background:linear-gradient(#fff7e4,#f4dfbc); border:2px solid #caa576; border-radius:13px;
+  color:#593721; box-shadow:0 3px #caa576;
+}
+.set-picker img { width:100%; height:clamp(72px,12vh,125px); object-fit:contain; }
+.set-picker button[aria-pressed=true] { border-color:#14644e; background:#ddf5dc; box-shadow:0 3px #14644e; }
+.set-picker button[aria-pressed=true]::after {
+  content:"✓"; position:absolute; right:3px; top:3px; width:20px; line-height:20px;
+  background:#14644e; color:white; border-radius:50%;
+}

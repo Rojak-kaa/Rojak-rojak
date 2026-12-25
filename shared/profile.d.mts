@@ -3,6 +3,9 @@ export type Outfit = { chef: string; garment: string; accessory: string; fabric:
 export const LANGUAGES: Record<Language, string>
 export const CHEFS: Record<string, { name: string; culture?: string; skin: number; hair: number }>
 export const GARMENTS: Record<string, string>
+export const SETS: Record<string, string>
+export function isSetChef(chef: string): boolean
+export function dress(chef: string, garment?: string): Outfit
 export const ACCESSORIES: Record<string, string>
 export const EXPRESSIONS: Record<string, string>
 export const HAND_SIGNS: Record<string, string>

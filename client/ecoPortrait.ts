@@ -1,7 +1,17 @@
 import { canChangeSkinTone, CHEFS, ECO_OUTFIT, KAVITHA_OUTFIT, LI_WEN_OUTFIT, PALETTE, SKIN_TONES } from '../shared/profile.mjs'
 import type { Outfit } from '../shared/profile.mjs'
 
-export { default as ecoPortrait } from './assets/eco-chef.webp'
+import ecoPortrait from './assets/eco-chef.webp'
+import { illustration } from './illustrations'
+export { ecoPortrait }
+export function portraitSource(outfit: Outfit) { return illustration(outfit) ?? ecoPortrait }
+
+export function walkHem(outfit: Outfit) {
+  if (!illustration(outfit)) return garmentHem(outfit.garment)
+  if (outfit.garment === 'none') return outfit.chef === 'girl' ? 399 : 414
+  if (outfit.garment === 'batik' && outfit.chef === 'girl') return 438
+  return outfit.garment === 'chef' ? 410 : 421
+}
 
 export function usesEcoPortrait(outfit?: Outfit) {
   return Boolean(outfit && Object.hasOwn(CHEFS, outfit.chef))
@@ -559,6 +569,12 @@ export function tintEcoPortrait(source: CanvasImageSource, outfit: Outfit) {
   canvas.width = ECO_WIDTH
   canvas.height = ECO_HEIGHT
   const context = canvas.getContext('2d')!
+  if (illustration(outfit)) {
+    // Register all eight costumes at the same foot position.
+    context.imageSmoothingQuality = 'high'
+    context.drawImage(source, 224, 48, 576, 912, 0, 0, ECO_WIDTH, ECO_HEIGHT)
+    return canvas
+  }
   const blankBase = outfit.chef !== ECO_OUTFIT.chef
   const tone = canChangeSkinTone(outfit.chef) && outfit.skinTone != null ? SKIN_TONES[outfit.skinTone] : undefined
   if (blankBase) {
@@ -611,11 +627,12 @@ export function drawEcoWalk(context: CanvasRenderingContext2D, source: HTMLCanva
     context.drawImage(source, 0, 0)
   } else {
     const swing = Math.sin(phase) * stride
+    context.translate(0,-Math.abs(swing)*5)
     const split = 151
     for (const [left, width, hip, direction] of [[68, split - 68, 125, 1], [split, 92, 169, -1]]) {
       context.save()
       context.translate(hip, hem - 8 - Math.max(0, swing * direction) * 9)
-      context.rotate(swing * direction * 0.14)
+      context.rotate(swing * direction * (hem >= 395 ? .28 : .14))
       context.drawImage(source, left, hem - 10, width, ECO_HEIGHT - hem + 10, left - hip, -2, width, ECO_HEIGHT - hem + 10)
       context.restore()
     }

@@ -14,7 +14,8 @@ import { drawChef, drawnIngredients, drawItem, drawStation, TILE, WORLD_HEIGHT, 
 import { t } from './i18n'
 import { choppedIcons, ingredientIcon } from './ingredientIcons'
 import breadIcon from './assets/bread-icon.png'
-import { drawEcoWalk, ecoPortrait, garmentHem, tintEcoPortrait, usesEcoPortrait } from './ecoPortrait'
+import { drawEcoWalk, ecoPortrait, walkHem, tintEcoPortrait, usesEcoPortrait } from './ecoPortrait'
+import { illustration } from './illustrations'
 import type { Item, Player, Room } from './model'
 import type { Direction } from './TouchControls'
 
@@ -89,6 +90,12 @@ class KitchenScene extends Phaser.Scene {
     this.load.image('bread-source', breadIcon)
     for (const [id, src] of Object.entries(choppedIcons)) this.load.image('chopped-' + id, src)
     this.load.image('eco-chef', ecoPortrait)
+    const portraits = new Set<string>()
+    for (const player of this.current().room?.players ?? []) {
+      const src = player.outfit && illustration(player.outfit)
+      if (src) portraits.add(src)
+    }
+    for (const src of portraits) this.load.image(src, src)
   }
 
   private icons: Phaser.GameObjects.Text[] = []
@@ -337,7 +344,7 @@ class KitchenScene extends Phaser.Scene {
       if (illustrated && outfit) {
         if (!portrait) {
           const texture = this.textures.createCanvas('eco-chef-' + player.id, 80, 126)!
-          const source = this.textures.get('eco-chef').getSourceImage() as HTMLImageElement
+          const source = this.textures.get(illustration(outfit) ?? 'eco-chef').getSourceImage() as HTMLImageElement
           const tinted = tintEcoPortrait(source, outfit)
           const image = this.add.image(px, py, texture.key).setOrigin(0.5, 1).setDisplaySize(37, 59).setDepth(1)
           portrait = { image, texture, tinted, stride: 0, phase: 0 }
@@ -347,7 +354,7 @@ class KitchenScene extends Phaser.Scene {
         portrait.stride += ((moving ? 1 : 0) - portrait.stride) * (1 - Math.exp(-increment / 65))
         portrait.phase += increment * 0.015 * portrait.stride
         if (remaining > 0) sit(portrait.texture.getContext(), portrait.tinted, 5000 - remaining)
-        else drawEcoWalk(portrait.texture.getContext(), portrait.tinted, portrait.phase, portrait.stride, garmentHem(outfit.garment))
+        else drawEcoWalk(portrait.texture.getContext(), portrait.tinted, portrait.phase, portrait.stride, walkHem(outfit))
         portrait.texture.refresh()
         this.layer.fillStyle(0x3b2637, 0.19).fillEllipse(px, py + 17, 38, 11)
         portrait.image.setPosition(px, py + 20 + bounce * 0.35).setFlipX(facing < 0).setAlpha(player.connected ? 1 : 0.38)
