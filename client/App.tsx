@@ -28,9 +28,9 @@ import type { Direction } from './TouchControls'
 import { coinsPerDish } from '../shared/home.mjs'
 import './home.css'
 import { townTime } from '../shared/townTime.mjs'
-import day from './assets/town-day.png'
-import dusk from './assets/town-dusk.png'
-import night from './assets/town-night.png'
+import day from './assets/town-day.webp'
+import dusk from './assets/town-dusk.webp'
+import night from './assets/town-night.webp'
 
 const townArt = {day, dusk, night}
 

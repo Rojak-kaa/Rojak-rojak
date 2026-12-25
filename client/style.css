@@ -101,10 +101,10 @@ form .button { margin-top: 9px; }
 .site[data-shop="chickenRice"] { --stall: #923023; --trim: #ffcf78; --front: 4% 9%; }
 .site[data-shop="hawker"] { --stall: #293f73; --trim: #ffa65d; --front: 1% 94%; }
 .site[data-shop="kopitiam"] { --stall: #604032; --trim: #94d6c6; --front: 99% 94%; }
-.site[data-period="day"] { --town: url('./assets/town-day.png'); }
-.site[data-period="night"] { --town: url('./assets/town-night.png'); }
+.site[data-period="day"] { --town: url('./assets/town-day.webp'); }
+.site[data-period="night"] { --town: url('./assets/town-night.webp'); }
 .shop-picture {
-  background: var(--town, url('./assets/town-dusk.png')) var(--front) / 300% auto no-repeat;
+  background: var(--town, url('./assets/town-dusk.webp')) var(--front) / 300% auto no-repeat;
   aspect-ratio: 1.48;
 }
 .dialog:has(.shop-actions) .shop-picture { margin-top: 16px; border-radius: 14px; aspect-ratio: 2.35; }
