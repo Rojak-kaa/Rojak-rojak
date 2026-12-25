@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 240">
+  <defs>
+    <radialGradient id="silk">
+      <stop stop-color="#ffeb9f"/><stop offset=".65" stop-color="#ffab66"/><stop offset="1" stop-color="#c05641"/>
+    </radialGradient>
+    <radialGradient id="light">
+      <stop stop-color="#ffad6c" stop-opacity=".7"/><stop offset="1" stop-color="#ff9965" stop-opacity="0"/>
+    </radialGradient>
+    <g id="lamp">
+      <circle r="64" fill="url(#light)" stroke="none"/>
+      <path d="M0-100V36M-2 32L-3 49M0 32V53M2 32L3 49" stroke="#d5965e" stroke-width="2"/>
+      <rect x="-9" y="-28" width="18" height="56" rx="3" fill="#a56a42"/>
+      <circle r="24" fill="url(#silk)"/>
+      <path d="M-7-22Q-25 0-7 22M7-22Q25 0 7 22M-23-6H23M-22 8H22M-19-14H19M-18 15H18" fill="none" opacity=".45"/>
+    </g>
+  </defs>
+  <g stroke="#7c422b" opacity=".88">
+    <path d="M20 0Q140 90 320 56" fill="none" stroke="#dfa86d" stroke-width="2"/>
+    <use href="#lamp" transform="translate(101 67) scale(.78)"/>
+    <use href="#lamp" transform="translate(183 91) scale(.96)"/>
+    <use href="#lamp" transform="translate(271 112) scale(1.14)"/>
+  </g>
+</svg>

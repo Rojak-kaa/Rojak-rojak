@@ -616,12 +616,14 @@ export default function App() {
   }
 
   const grade = gradeFor(profile.totalScore)
-  return <div className="site" data-period={period} data-shop={room?.shop ?? shopMenu ?? undefined}>
+  const joining = !room && page === 'join'
+  return <div className={joining ? 'site team-entry' : 'site'} data-period={period} data-shop={room?.shop ?? shopMenu ?? (joining ? selectedShop : undefined)}>
     {phase !== 'playing' && <header className={onLanding ? 'village-header' : 'topbar'}>
       <div className="shell nav">
+        {joining ? <button className="back home-link" disabled={pending} onClick={leave}>← {t("Back to main page")}</button> :
         <button className="brand" onClick={() => { if (!room) { setPage('home'); window.scrollTo(0, 0) } }} aria-label="Rojak-rojak home">
           {!onLanding && <img className="brand-icon" src="/icons/rojak-192.png" alt="" />}<span>Rojak-rojak</span>
-        </button>
+        </button>}
         <div className="nav-actions">
           {onLanding ? <button className="chef-card" onClick={openProfile} title={t('Your profile')}>
             <strong>{t(grade.name)} <svg aria-hidden="true" viewBox="0 0 32 30" fill="#fffdf4" stroke="currentColor" strokeWidth="1.6"><path d="M7 17C-3 15 1 2 10 5Q16-3 22 5C31 2 35 15 25 17V27H7ZM7 22H25M12 22V16M20 22V16"/></svg></strong>
@@ -653,13 +655,15 @@ export default function App() {
       </section>
     </main>}
 
-    {!room && page === 'join' && <main className="shell inner">
-      <button className="back home-link" disabled={pending} onClick={leave}>← {t("Back to main page")}</button>
+    {joining && <main className="team-stage">
       <div className="join-panel panel">
+        <div className="team-intro">
         <Status online={online} />
-        <span className="step-icon">🧑‍🍳</span>
+        <span className="step-icon" aria-hidden="true">🧑‍🍳</span>
+        {selectedShop && <img className="team-dish" alt="" src={dishArt[SHOPS[selectedShop].tutorial]} />}
         <h1>{selectedShop ? SHOPS[selectedShop].name : t("Find your kitchen")}</h1>
         <p>{t("Choose a nickname, then host a private room or join your friends.")}</p>
+        </div>
         <form onSubmit={(event: FormEvent) => { event.preventDefault(); enter(Boolean(selectedShop && !code.trim()), false, undefined, selectedShop) }}>
           <label htmlFor="nickname">{t("Chef nickname")}</label>
           <input id="nickname" value={name} maxLength={20} onChange={event => setName(event.target.value)} placeholder="e.g. Chef Miso" autoComplete="nickname" />
@@ -752,6 +756,7 @@ export default function App() {
             {!room.training && <progress value={Math.max(0, remaining)} max={order.timeLimit} aria-label={recipe.name + ' time remaining'} />}
             {order.bonusDeadline && room.now < order.bonusDeadline && <div className="bonus-timer">⚡ +1 {t('Speed bonus')} · {formatTime(order.bonusDeadline - room.now)}</div>}
             <div className="ticket-heading dish-line"><img src={dishArt[order.recipe]} alt="" /><strong>1 × {recipe.name}</strong></div>
+            <div className="ticket-list">{recipe.ingredients.map(id => <span key={id}>{INGREDIENTS[id].chop && '🔪 '}{t(INGREDIENTS[id].name)}</span>)}</div>
             {accepted.length > 1 && <button type="button" className="ticket-priority" aria-pressed={selected}
               aria-label={t('Serve first') + ' #' + order.id + ' · ' + recipe.name}
               onClick={event => {
@@ -832,7 +837,7 @@ export default function App() {
       </section>
     </main>}
 
-    {phase !== 'playing' && (room || page !== 'home') && <footer className="site-footer"><div className="shell"><span>Rojak-rojak</span><span>Solo or with up to 4 chefs.</span></div></footer>}
+    {phase !== 'playing' && !joining && (room || page !== 'home') && <footer className="site-footer"><div className="shell"><span>Rojak-rojak</span><span>Solo or with up to 4 chefs.</span></div></footer>}
     {settings && <Dialog title={t(editing ? 'Edit controls' : 'Settings')} close={() => {
       if (editing) controls.cancel()
       setSettings(false)

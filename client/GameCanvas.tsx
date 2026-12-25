@@ -1,4 +1,5 @@
 import atlas from './assets/kitchen-atlas.png'
+import hawkerAtlas from './assets/hawker-atlas.png'
 import { paintInterior } from './kitchenInterior'
 import { names } from './stationNames'
 import { customers } from './model'
@@ -83,6 +84,7 @@ class KitchenScene extends Phaser.Scene {
 
   preload() {
     this.load.image('interior-art', atlas)
+    this.load.image('market-art', hawkerAtlas)
     for (const [id, src] of Object.entries(dishArt)) this.load.image('dish-' + id, src)
     this.load.image('bread-source', breadIcon)
     for (const [id, src] of Object.entries(choppedIcons)) this.load.image('chopped-' + id, src)
@@ -156,7 +158,8 @@ class KitchenScene extends Phaser.Scene {
     const interior = this.textures.createCanvas('interior', WORLD_WIDTH*2, WORLD_HEIGHT*2)!
     const ctx = interior.getContext()
     ctx.scale(2,2)
-    this.illustrated = paintInterior(ctx, this.textures.get('interior-art').getSourceImage() as HTMLImageElement, layout, room?.shop)
+    this.illustrated = paintInterior(ctx, this.textures.get('interior-art').getSourceImage() as HTMLImageElement,
+      this.textures.get('market-art').getSourceImage() as HTMLImageElement, layout, room?.shop)
     interior.refresh()
     this.add.image(0,0,'interior').setOrigin(0).setScale(.5)
     this.lighting = this.textures.createCanvas('kitchen-light', WORLD_WIDTH, WORLD_HEIGHT)!
@@ -168,7 +171,7 @@ class KitchenScene extends Phaser.Scene {
     for (const station of layout) {
       if (station.id === 'serveRight') continue
       const caption = station.kind === 'crate' ? INGREDIENTS[station.id].label : names[station.kind]
-      if (station.kind === 'crate' && !drawnIngredients.has(station.id)) this.add.text((station.x + 0.5) * TILE, station.y * TILE + 25, ingredientIcon(station.id), {
+      if (station.kind === 'crate' && !this.illustrated.has(station.id) && !drawnIngredients.has(station.id)) this.add.text((station.x + 0.5) * TILE, station.y * TILE + 25, ingredientIcon(station.id), {
         fontFamily: 'Segoe UI Emoji, Apple Color Emoji, sans-serif', fontSize: '21px'
       }).setOrigin(0.5)
       if (caption) {

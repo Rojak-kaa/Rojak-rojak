@@ -12,12 +12,22 @@ const fixtures: Record<string, Rect> = {
   sink:[752,568,58,48], mop:[687,567,58,48], bin:[76,374,54,46],
   serve:[753,442,124,42], pot:[557,574,57,42], grill:[950,443,58,40]
 }
+// Individual countertop illustrations from the 1408 × 727 hawker scene.
+const marketFixtures: Record<string,Rect> = {
+  ice:[252,212,74,41], crusher:[335,211,72,44], shave:[419,212,74,41],
+  beans:[504,212,72,41], syrup:[586,212,73,41], panNoodles:[752,212,75,41],
+  mince:[834,212,74,41], stock:[918,212,74,41], pot:[1002,212,75,41],
+  broth:[1171,275,72,41], noodles:[1171,337,72,41], prawn:[1171,400,72,41],
+  sprouts:[1171,463,72,41], soy:[918,463,73,41], serve:[169,590,155,40],
+  mix:[418,590,74,40], dressing:[501,590,73,40], pineapple:[585,597,73,33],
+  cucumber:[668,597,74,33], chicken:[751,590,75,40], fragrantRice:[918,590,74,40]
+}
 const palettes: Record<string,[string,string]> = {
   chickenRice:['#ad3823','#b53c23'], mamak:['#1a674f','#448861'],
   hawker:['#27416b','#466692'], kopitiam:['#57775d','#c66d42']
 }
 
-export function paintInterior(ctx: CanvasRenderingContext2D, art: HTMLImageElement, layout: Station[], shop?: string | null) {
+export function paintInterior(ctx: CanvasRenderingContext2D, art: HTMLImageElement, market: HTMLImageElement, layout: Station[], shop?: string | null) {
   const [awning,pattern] = palettes[shop ?? ''] ?? palettes.kopitiam
   const w = WORLD_WIDTH, h = WORLD_HEIGHT
   const stamp = (rect:Rect,x:number,y:number,width:number,height:number) =>
@@ -30,12 +40,13 @@ export function paintInterior(ctx: CanvasRenderingContext2D, art: HTMLImageEleme
   ctx.beginPath()
   ctx.rect(TILE,TILE,w-2*TILE,h-2*TILE)
   ctx.clip()
-  const size = TILE*2/3
+  const size = TILE * (shop==='mamak' ? .8 : shop==='chickenRice' ? .6 : 2/3)
   for (let y=TILE;y<h-TILE;y+=size) for (let x=TILE;x<w-TILE;x+=size) {
-    stamp([133,503,66,66],x,y,size+.5,size+.5)
+    if(shop==='hawker' || shop==='mamak') ctx.drawImage(market,408,463,50,50,x,y,size+.5,size+.5)
+    else stamp([133,503,66,66],x,y,size+.5,size+.5)
   }
   ctx.globalCompositeOperation='color'
-  ctx.globalAlpha=shop==='kopitiam' ? .1 : .68
+  ctx.globalAlpha=shop==='kopitiam' ? .1 : shop==='hawker' ? .27 : .54
   ctx.fillStyle=pattern
   ctx.fillRect(0,0,w,h)
   ctx.globalCompositeOperation='source-over'
@@ -48,9 +59,10 @@ export function paintInterior(ctx: CanvasRenderingContext2D, art: HTMLImageEleme
     ctx.fillStyle=awning+'45'
     ctx.fillRect(x+9,0,TILE-18,h)
   }
-  for(let i=0;i<5;i++) {
-    const x=TILE+i*(w-2*TILE)/5
-    const span=(w-2*TILE)/5
+  const bays = shop==='hawker' ? 6 : shop==='chickenRice' ? 4 : 5
+  for(let i=0;i<bays;i++) {
+    const span=(w-2*TILE)/bays
+    const x=TILE+i*span
     stamp(i%2 ? [843,119,191,117] : [69,127,201,109],x,0,span+.5,TILE)
     ctx.save()
     ctx.globalCompositeOperation='color'
@@ -81,9 +93,10 @@ export function paintInterior(ctx: CanvasRenderingContext2D, art: HTMLImageEleme
     ctx.fillStyle='#613722'
     ctx.fillRect(x+2,y+47,width-4,6)
     const key=s.kind==='crate'?s.id:s.kind
-    const sprite=fixtures[key]
-    if(!sprite || (['grill','pot','serve'].includes(key) && shop!=='kopitiam')) continue
-    stamp(sprite,x+3,y+3,width-6,39)
+    const fromMarket = marketFixtures[key] && (shop!=='kopitiam' || !fixtures[key])
+    const sprite=fromMarket ? marketFixtures[key] : fixtures[key]
+    if(!sprite || (key==='grill' && shop!=='kopitiam')) continue
+    ctx.drawImage(fromMarket ? market : art,...sprite,x+3,y+3,width-6,39)
     illustrated.add(s.id)
   }
   return illustrated

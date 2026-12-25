@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="31" viewBox="0 0 320 31">
+  <path d="M0 5Q160 30 320 5" fill="none" stroke="#dfb27a" stroke-width="3"/>
+  <g stroke="#4d2c18" fill="#d19b62">
+    <g id="pin"><rect width="8" height="20" rx="1"/><path d="M0 8H8V11H0Z" fill="#8b582c"/></g>
+    <use href="#pin" transform="translate(51 3) rotate(7)"/>
+    <use href="#pin" transform="translate(136 7) rotate(-3)"/>
+    <use href="#pin" transform="translate(217 6) rotate(-8)"/>
+    <use href="#pin" transform="translate(279 1) rotate(5)"/>
+  </g>
+</svg>

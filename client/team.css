@@ -1,0 +1,76 @@
+.site.team-entry {
+  --ink:#502c19; --muted:#664129;
+  min-height:100dvh; color:var(--ink);
+  background:
+    radial-gradient(circle at 33px 37px,#ffe4ae 1px,transparent 1.7px) 0 0/191px 157px,
+    radial-gradient(circle at 18px 17px,#fff9 1px,transparent 1.4px) 0 0/109px 91px,
+    radial-gradient(ellipse at 10% 103%,#ffd2a9,transparent 42%),
+    linear-gradient(#252c53,#56527f 44%,#d38f7e);
+}
+.team-entry .topbar { background:none; border:0; }
+.team-entry .nav { min-height:0; padding:clamp(6px,2dvh,22px) 0; width:94%; gap:6px; }
+.team-entry .nav-actions { gap:clamp(4px,1vw,12px); }
+.team-entry :is(.icon-btn,.career-badge,.home-link) {
+  background:linear-gradient(#fff5df,#f5dfb7); border:2px solid #b78752; border-radius:32px;
+  color:#653c22; box-shadow:inset 0 0 0 2px #ffefca,0 3px #99683f,0 5px 10px #371d3233;
+}
+.team-stage {
+  flex:1; display:grid; place-items:center; padding:4px 12px clamp(10px,4dvh,48px);
+  position:relative; isolation:isolate;
+}
+.team-stage::before {
+  content:""; position:absolute; z-index:-1; left:1%; top:0; width:22vw; height:14vw;
+  background:url('./assets/village.png') 0 0 / 416.67% auto no-repeat;
+  mask-image:radial-gradient(ellipse 53% 49% at 54% 56%,black 68%,transparent 99%);
+}
+.team-stage::after {
+  content:""; position:absolute; z-index:-1; right:0; top:0; width:26vw; height:36vh;
+  background:url('./assets/lanterns.svg') top right / contain no-repeat;
+}
+@media (max-width:1010px), (max-height:650px) { .team-stage::after { display:none; } }
+.team-entry .join-panel {
+  width:min(100%,520px); margin:0; padding:clamp(14px,3dvh,30px);
+  border:6px double #deb482; background:linear-gradient(130deg,#fff4db,#fae6be);
+  box-shadow:0 5px #966641,0 16px 40px #2f1f4055,inset 0 0 20px #dfaa5838;
+}
+.team-intro .status { float:right; }
+.team-dish { display:inline-block; width:46px; margin-left:8px; vertical-align:bottom; }
+.team-intro h1 { color:var(--stall); font-size:clamp(28px,5.8dvh,48px); letter-spacing:-.02em; }
+.team-intro p { margin-top:6px; line-height:1.32; }
+.team-entry label,.team-entry .divider { margin:clamp(6px,1.5dvh,18px) 0 4px; }
+.team-entry .divider::before,.team-entry .divider::after { background:#ce9d66; }
+.team-entry input { background:#fff9ea; border:2px solid #d5aa7b; min-height:42px; padding:7px 12px; font-size:16px; }
+.team-entry .button {
+  min-height:42px; padding:7px; color:#fff6df; background:linear-gradient(#c96142,#ac4126);
+  border:2px solid #89381d; box-shadow:inset 0 0 0 2px #fff3,0 3px #732f1d;
+  white-space:normal; line-height:1.2;
+}
+.team-entry .secondary { background:linear-gradient(#327047,#185238); border-color:#10412f; box-shadow:inset 0 0 0 2px #fff3,0 3px #123c27; }
+.team-entry button:hover { filter:brightness(1.08); }
+.team-entry .error { margin:8px 0 0; color:#922917; }
+@media (max-width:920px) { .team-stage::before { display:none; } }
+@media (max-width:550px), (max-height:650px) {
+  .team-entry .nav { font-size:12px; }
+  .team-entry .home-link { padding:6px 8px; font-size:12px; line-height:1.2; }
+  .team-entry .icon-btn { width:34px; height:34px; }
+  .team-entry .career-badge { font-size:11px; padding:4px 8px; }
+  .team-entry .join-panel { padding:12px; font-size:14px; }
+  .team-entry .step-icon,.team-dish { width:34px; height:34px; }
+  .team-entry .button { margin-top:6px; }
+  .team-entry label,.team-entry .divider { margin:6px 0 2px; }
+  .team-stage { padding-bottom:10px; }
+}
+@media (max-height:650px) and (min-width:530px) {
+  .team-entry .join-panel { display:grid; grid-template-columns:2fr 3fr; align-items:center; gap:0 18px; width:min(100%,760px); }
+  .team-intro .status { float:none; display:flex; width:fit-content; margin-bottom:8px; }
+  .team-entry .error { grid-column:1/-1; }
+  .team-entry form { display:grid; gap:5px; }
+  .team-entry form > * { margin:0; }
+  .team-entry input,.team-entry .button { min-height:35px; padding:4px 8px; }
+  .team-stage::before { display:none; }
+}
+@media (max-height:550px) and (max-width:529px), (max-height:350px) {
+  .team-intro p,.team-entry .step-icon,.team-dish { display:none; }
+  .team-entry .join-panel { padding:7px 10px; }
+  .team-entry .divider { display:none; }
+}

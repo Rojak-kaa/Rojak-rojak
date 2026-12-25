@@ -2,7 +2,7 @@
 .site .match {
   --sign:clamp(181px,21vw,300px);
   --tools:clamp(38px,7dvh,64px);
-  --rail:clamp(124px,19dvh,166px);
+  --rail:clamp(146px,20dvh,178px);
   --wood:color-mix(in srgb,var(--stall) 68%,#49261d);
   background:linear-gradient(110deg,var(--wood),var(--stall),var(--wood));
   position:relative; display:block; isolation:isolate; overflow:hidden;
@@ -43,8 +43,8 @@
   box-shadow:inset 0 7px 9px #28100c61;
 }
 .match .order-rail::after {
-  content:""; position:absolute; left:1%; right:1%; top:var(--tools); height:13%;
-  border-bottom:3px solid #cf9c63; border-radius:50%; filter:drop-shadow(0 2px 1px #431908);
+  content:""; position:absolute; left:1%; right:1%; top:var(--tools); height:31px;
+  background:url('./assets/order-line.svg') repeat-x; filter:drop-shadow(0 2px 1px #431908);
 }
 .match .order-rail-heading {
   position:absolute; inset:6px auto auto 0; width:var(--sign); display:grid;
@@ -64,7 +64,7 @@
   scrollbar-width:none; scrollbar-color:#dbb07e transparent;
 }
 .match .tickets > * {
-  flex:none; position:relative; width:clamp(234px,21vw,344px);
+  flex:none; position:relative; width:clamp(300px,22vw,365px);
   background:#fff8e8; color:#45271e; border:1px solid #caa581; border-radius:8px;
   padding:5px 10px; box-shadow:0 3px 5px #2e161762; font:800 clamp(12px,min(1vw,1.65dvh),16px)/1.13 "Nunito Variable",sans-serif;
 }
@@ -74,7 +74,9 @@
   box-shadow:1px 1px 2px #47251280; transform:rotate(-5deg); pointer-events:none;
 }
 .match .tickets > *::after { left:86%; transform:rotate(6deg); }
-.match .ticket { display:grid; grid-template-columns:1fr auto; grid-template-rows:auto minmax(0,1fr) clamp(18px,2.7dvh,26px); gap:0 5px; }
+.match .ticket { display:grid; grid-template-columns:1fr auto; grid-template-rows:auto minmax(0,1fr) auto clamp(18px,2.7dvh,26px); gap:0 5px; }
+.ticket-list { grid-column:1/-1; display:flex; gap:4px; flex-wrap:wrap; font-size:.86em; padding-bottom:3px; }
+.ticket-list span + span { border-left:1px solid #d6b788; padding-left:4px; }
 .match .receipt-header { grid-column:1/-1; font:800 .92em/1 monospace; }
 .match .ticket-clock { font-size:1.08em; padding:1px 3px; }
 .match .ticket > progress { position:absolute; inset:0 0 auto; height:3px; width:100%; margin:0; }
@@ -86,6 +88,7 @@
   font-size:.91em; padding:3px 7px; line-height:1.1;
 }
 .match .ticket-priority { background:#f1debb; color:#633e23; }
+.match .open-recipe { grid-column:2; background:#f0d6ac; color:#512f17; }
 .match .ticket-priority[aria-pressed=true] { background:#15674f; color:white; }
 .match .ticket-urgent { background:#ffe1cf; }
 .match .waiting-guest,.match .empty-slot { display:flex; flex-direction:column; justify-content:center; }
@@ -103,7 +106,11 @@
   .match .round-clock { padding:3px; font-size:10px; }
   .match .round-clock strong { font-size:14px; }
   .match .tickets { padding:10px 3px 3px; gap:7px; scrollbar-width:none; }
-  .match .tickets > * { padding:3px 5px; font-size:11px; width:195px; }
+  .match .tickets > * { padding:3px 5px; font-size:11px; width:260px; }
+  .match .ticket { grid-template-rows:auto minmax(0,1fr) auto; }
+  .match .ticket-list { grid-column:1; grid-row:3; padding:0; align-self:center; gap:2px; }
+  .match .ticket .ticket-priority { grid-area:2/2; }
+  .match .ticket:has(.ticket-priority) .ticket-heading { grid-column:1; font-size:1em; }
   .match .tickets > *::before,.match .tickets > *::after { height:12px; width:6px; top:-10px; }
   .match .bonus-timer { top:4px; left:25%; }
   .match .ticket-heading img { width:19px; }
